@@ -630,10 +630,10 @@ button.jo-fp:hover{filter:brightness(1.3)}
 const{useState,useEffect,useRef,useCallback,useMemo}=React;
 // Etiqueta de versión — chip visible en topbar / login / vista pública para saber qué código está corriendo.
 // Actualizar en cada revisión nueva. Si cambia y en tablet/celu no lo ves, hay que borrar caché o abrir en incógnito.
-const APP_REV="Rev160";
+const APP_REV="Rev161";
 // Rev143: número de versión que se muestra al lado de CONTROLOBRA: AAMM.revisión.DD con la fecha de la revisión
 // (ej. 2611.143.14 = revisión 143 del 14/11/2026). En cada revisión nueva se actualizan APP_REV y APP_FECHA.
-const APP_FECHA="2026-12-01";
+const APP_FECHA="2026-12-03";
 const APP_VER=APP_FECHA.slice(2,4)+APP_FECHA.slice(5,7)+"."+APP_REV.replace(/\D/g,"")+"."+APP_FECHA.slice(8,10);
 const SB_URL="https://fuqemgiaspxkvfktsjmo.supabase.co";
 const SB_KEY="sb_publishable_HjbSY_QNP7X4SY83tbXM5g_b5ls7tjZ";
@@ -2740,6 +2740,13 @@ ALTER TABLE obra.avisos_ingreso ADD COLUMN IF NOT EXISTS int_por uuid;
 ALTER TABLE obra.avisos_ingreso ADD COLUMN IF NOT EXISTS int_por_nombre text;
 ALTER TABLE obra.avisos_ingreso ADD COLUMN IF NOT EXISTS int_at timestamptz;
 ALTER TABLE obra.avisos_ingreso ADD COLUMN IF NOT EXISTS int_nota text;
+-- Rev161: S&H Documentación (la tarea de S&H que ya existía es S&H Campamento)
+ALTER TABLE obra.avisos_ingreso ADD COLUMN IF NOT EXISTS estado_shdoc text NOT NULL DEFAULT 'pendiente';
+ALTER TABLE obra.avisos_ingreso ADD COLUMN IF NOT EXISTS shdoc_por uuid;
+ALTER TABLE obra.avisos_ingreso ADD COLUMN IF NOT EXISTS shdoc_por_nombre text;
+ALTER TABLE obra.avisos_ingreso ADD COLUMN IF NOT EXISTS shdoc_at timestamptz;
+ALTER TABLE obra.avisos_ingreso ADD COLUMN IF NOT EXISTS shdoc_nota text;
+ALTER TABLE obra.usuarios ADD COLUMN IF NOT EXISTS sh_area text;
 ALTER TABLE obra.avisos_ingreso ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT, UPDATE ON obra.avisos_ingreso TO authenticated;
 DROP POLICY IF EXISTS avisos_ingreso_insert ON obra.avisos_ingreso;
@@ -2778,6 +2785,12 @@ BEGIN
     UPDATE obra.avisos_ingreso
        SET estado_sh = p_estado, sh_por = u.id, sh_por_nombre = COALESCE(u.nombre, u.email), sh_at = now(),
            sh_nota = CASE WHEN p_estado IN ('resuelto','rechazado') THEN NULLIF(trim(p_nota), '') ELSE sh_nota END
+     WHERE id = p_aviso;
+  ELSIF p_area = 'shdoc' THEN
+    IF u.rol NOT IN ('sh','admin','cp') THEN RAISE EXCEPTION 'sin permiso' USING ERRCODE = '42501'; END IF;
+    UPDATE obra.avisos_ingreso
+       SET estado_shdoc = p_estado, shdoc_por = u.id, shdoc_por_nombre = COALESCE(u.nombre, u.email), shdoc_at = now(),
+           shdoc_nota = CASE WHEN p_estado IN ('resuelto','rechazado') THEN NULLIF(trim(p_nota), '') ELSE shdoc_nota END
      WHERE id = p_aviso;
   ELSIF p_area = 'int' THEN
     IF u.rol NOT IN ('intendencia','admin','cp') THEN RAISE EXCEPTION 'sin permiso' USING ERRCODE = '42501'; END IF;
@@ -3200,13 +3213,21 @@ function AvisoIngresoModal({user,onClose,pagina}){
 // Intendencia: la estadía, si la pidieron (solicitud de hospedaje).
 // Cada tarea se marca visto / resuelto / rechazado con la función obra.aviso_tarea: S&H la suya, Intendencia la suya,
 // admin y CP las dos. Lo ve quien avisó (en "Mis avisos").
-const AV_COLS_CAMP="id,estado,personas,fecha_ingreso,hasta,indefinido,dias,estadia,sube_chalet,estado_sh,estado_int";
+const AV_COLS_CAMP="id,estado,personas,fecha_ingreso,hasta,indefinido,dias,estadia,sube_chalet,estado_sh,estado_int,estado_shdoc";
+const AV_COLS_CAMP_ANT="id,estado,personas,fecha_ingreso,hasta,indefinido,dias,estadia,sube_chalet,estado_sh,estado_int"; // si falta el SQL de la Rev161
+// Rev161 (pedido del 03/12): S&H se separa en dos tareas, cada una con su "Visto":
+//  · S&H Campamento (estado_sh, la tarea de S&H que ya existía): le suena al resto de S&H.
+//  · S&H Documentación (estado_shdoc): le suena a quien tenga usuarios.sh_area = 'documentacion' (Rocío Varela).
+// Las dos aparecen cuando a alguien del aviso le falta habilitación de S&H, como antes.
+const AV_SH={sh:{campo:"estado_sh",pre:"sh",t:"🦺 S&H Campamento"},shdoc:{campo:"estado_shdoc",pre:"shdoc",t:"📄 S&H Documentación"}};
+const AV_AREA_NOM={sh:"S&H Campamento",shdoc:"S&H Documentación",int:"Intendencia"};
+const avModoSH=(user)=>user&&user.sh_area==="documentacion"?"shdoc":"sh";
 // El aviso ya pasó: todas las personas tienen egreso antes de hoy
 const avVencido=(a)=>{const hoy=today();const ps=a.personas||[];return ps.length>0&&ps.every(p=>{const f=avFechasP(a,p);return!f.ind&&!!f.eg&&f.eg<hoy;});};
 const avVivo=(a)=>a.estado!=="anulado"&&a.estado!=="rechazado"&&!avVencido(a);
 const avTareaAbierta=(e)=>!e||e==="pendiente"||e==="visto";
 const avIntAbierta=(a)=>!!a.estadia&&avVivo(a)&&avTareaAbierta(a.estado_int);
-const avShCandidato=(a)=>avVivo(a)&&avTareaAbierta(a.estado_sh);
+const avShCandidato=(a,area="sh")=>avVivo(a)&&avTareaAbierta(a[AV_SH[area].campo]);
 const avHabOk=(h,desde)=>!!h&&!h.suspendida&&!(h.fecha_hasta&&String(h.fecha_hasta).slice(0,10)<desde);
 // Habilitaciones S&H (Ingreso y Subir a Chalet) de las personas de los avisos, por DNI: {dni:{id, habs:[...]}}
 const avHabsDe=async(avisos)=>{
@@ -3238,7 +3259,8 @@ const avShFaltan=(a,info)=>!info?[]:(a.personas||[]).map(p=>({p,...avHabsP(a,p,i
 function AvTareasLinea({a}){
   const t=[];
   if(a.estadia&&a.estado_int!==undefined)t.push(["🛏️ Estadía (Intendencia)",a.estado_int||"pendiente",a.int_por_nombre,a.int_at,a.int_nota]);
-  if(a.estado_sh&&a.estado_sh!=="pendiente")t.push(["🦺 S&H",a.estado_sh,a.sh_por_nombre,a.sh_at,a.sh_nota]);
+  if(a.estado_sh&&a.estado_sh!=="pendiente")t.push(["🦺 S&H Campamento",a.estado_sh,a.sh_por_nombre,a.sh_at,a.sh_nota]);
+  if(a.estado_shdoc&&a.estado_shdoc!=="pendiente")t.push(["📄 S&H Documentación",a.estado_shdoc,a.shdoc_por_nombre,a.shdoc_at,a.shdoc_nota]);
   if(!t.length)return null;
   return <div style={{fontSize:12,marginTop:6,display:"flex",flexDirection:"column",gap:3}}>{t.map(([n,e,por,at,nota])=>{const x=AV_TAREA[e]||AV_TAREA.pendiente;return <div key={n}>
     {n}: <b style={{color:x.c}}>{x.t}</b>{por&&e!=="pendiente"?<span style={{color:"var(--tx3)"}}> · {por}{at?` · ${fmtTs(at)}`:""}</span>:null}{nota?<span style={{color:"var(--tx2)"}}> — "{nota}"</span>:null}
@@ -3247,22 +3269,23 @@ function AvTareasLinea({a}){
 // Campanita: admin y CP ven los avisos pendientes; S&H, los que tienen gente sin habilitar; Intendencia, las estadías
 // pendientes. El número son los abiertos; titila si hay alguno sin ver. Se revisa cada minuto.
 function AvisosCampana({user}){
-  const modo=AV_GESTION.includes(user.rol)?"gestion":user.rol==="intendencia"?"int":"sh";
+  const modo=AV_GESTION.includes(user.rol)?"gestion":user.rol==="intendencia"?"int":avModoSH(user);
   const[pend,setPend]=useState(0);
   const[sinVer,setSinVer]=useState(false);
   const[falta,setFalta]=useState(false);
   const[ver,setVer]=useState(false);
   const check=useCallback(async()=>{
-    const{data}=await db.sel("avisos_ingreso",{cols:AV_COLS_CAMP,ord:"creado_at.desc",lim:300});
+    let{data}=await db.sel("avisos_ingreso",{cols:AV_COLS_CAMP,ord:"creado_at.desc",lim:300});
+    if(data===null)({data}=await db.sel("avisos_ingreso",{cols:AV_COLS_CAMP_ANT,ord:"creado_at.desc",lim:300}));
     if(data===null){setFalta(true);return;}
     setFalta(false);
     if(modo==="gestion"){const n=data.filter(a=>a.estado==="pendiente").length;setPend(n);setSinVer(n>0);return;}
     if(modo==="int"){const ab=data.filter(avIntAbierta);setPend(ab.length);setSinVer(ab.some(a=>(a.estado_int||"pendiente")==="pendiente"));return;}
-    const cand=data.filter(avShCandidato);
+    const cand=data.filter(a=>avShCandidato(a,modo));
     const info=cand.length?await avHabsDe(cand):{};
     if(info===null)return;
     const ab=cand.filter(a=>avShFaltan(a,info).length>0);
-    setPend(ab.length);setSinVer(ab.some(a=>(a.estado_sh||"pendiente")==="pendiente"));
+    setPend(ab.length);setSinVer(ab.some(a=>(a[AV_SH[modo].campo]||"pendiente")==="pendiente"));
   },[modo]);
   useEffect(()=>{check();return cadaVisible(check,60000);},[check]);
   const que=modo==="gestion"?"de ingreso pendiente":modo==="int"?"con estadía para resolver":"con gente sin habilitar";
@@ -3276,7 +3299,8 @@ function AvisosCampana({user}){
   </>;
 }
 function AvisosPanel({user,modo,falta,onClose}){
-  const esSH=modo==="sh",esInt=modo==="int",gestion=modo==="gestion";
+  const esSH=modo==="sh"||modo==="shdoc",esInt=modo==="int",gestion=modo==="gestion";
+  const areaSH=modo==="shdoc"?"shdoc":"sh",otraSH=areaSH==="sh"?"shdoc":"sh"; // Rev161
   const[lista,setLista]=useState(null);
   const[info,setInfo]=useState(null); // habilitaciones S&H por DNI (no hace falta para Intendencia)
   const[filtro,setFiltro]=useState("abiertos");
@@ -3303,11 +3327,11 @@ function AvisosPanel({user,modo,falta,onClose}){
   };
   // Tarea de S&H ("sh") o de Intendencia ("int"). Rev155: tomar el caso = 'resuelto' con comentario; deshacer = 'pendiente'
   const tarea=async(a,area,e,nota=null)=>{
-    if(e==="pendiente"&&!confirm(`¿Deshacer? Vuelve a quedar pendiente y le aparece de nuevo a ${area==="int"?"Intendencia":"S&H"}.`))return false;
+    if(e==="pendiente"&&!confirm(`¿Deshacer? Vuelve a quedar pendiente y le aparece de nuevo a ${AV_AREA_NOM[area]}.`))return false;
     setBusy(a.id+area);
     const r=await db.rpc("aviso_tarea",{p_aviso:a.id,p_area:area,p_estado:e,p_nota:nota});
     setBusy(null);
-    if(!r.ok){if(SIM_ACTIVO)return false;alert(/aviso_tarea|PGRST202/.test(JSON.stringify(r.data||""))?"Falta actualizar la base: un admin tiene que correr el SQL nuevo del aviso de ingreso (Rev150).":"No se pudo guardar. Revisá la conexión.");return false;}
+    if(!r.ok){if(SIM_ACTIVO)return false;const t=JSON.stringify(r.data||"");alert(/área inválida|shdoc/.test(t)?"Falta actualizar la base: un admin tiene que correr el SQL de la Rev161 (S&H Documentación).":/aviso_tarea|PGRST202/.test(t)?"Falta actualizar la base: un admin tiene que correr el SQL nuevo del aviso de ingreso (Rev150).":"No se pudo guardar. Revisá la conexión.");return false;}
     cargar();return true;
   };
   const alta=async(p)=>{
@@ -3321,7 +3345,7 @@ function AvisosPanel({user,modo,falta,onClose}){
   };
   const copiar=async()=>{try{await navigator.clipboard.writeText(AVISO_SQL);alert("SQL copiado");}catch(e){prompt("Copiá el SQL:",AVISO_SQL);}};
   // Rev155: S&H e Intendencia tienen un solo botón verde "Tomé el caso". Admin y CP lo pueden marcar por ellos (botón chico).
-  const botones=(a,area)=>{const e=(area==="sh"?a.estado_sh:a.estado_int)||"pendiente";const b=busy===a.id+area;
+  const botones=(a,area)=>{const e=(area==="int"?a.estado_int:a[AV_SH[area].campo])||"pendiente";const b=busy===a.id+area;
     if(avTareaAbierta(e))return gestion
       ?<button className="bsm" disabled={b} onClick={()=>setTomar({a,area})}>✓ Marcar tomado</button>
       :<button className="av-tomar" disabled={b} onClick={()=>setTomar({a,area})}>👁 Visto</button>; // Rev156: antes "Tomé el caso"
@@ -3330,16 +3354,20 @@ function AvisosPanel({user,modo,falta,onClose}){
       <button className="bsm" disabled={b} onClick={()=>tarea(a,area,"pendiente")}>↺ Deshacer</button>
     </>;};
   const porTxt=(e,por,at,nota)=><>{por&&e!=="pendiente"?<span className="av-tarea-por">{por}{at?` · ${fmtTs(at)}`:""}</span>:null}{nota?<span className="av-tarea-por">— "{nota}"</span>:null}</>;
-  const bloqueSH=(a)=>{
-    const fal=avShFaltan(a,info);const e=a.estado_sh||"pendiente";
+  // Rev161: una tarea de S&H (Campamento o Documentación). soloEstado = la del otro sector, sin botones ni detalle.
+  const bloqueSH=(a,area,soloEstado)=>{
+    const S=AV_SH[area],fal=avShFaltan(a,info),e=a[S.campo]||"pendiente";
     const nIng=fal.filter(r=>r.ing).length,nCha=fal.filter(r=>r.cha).length;
+    if(soloEstado)return <div className="av-tarea" style={{opacity:.8}}>
+      <div className="av-tarea-h">{S.t} {(fal.length>0||!avTareaAbierta(e))&&<AvisoChip e={e} m={AV_TAREA}/>}{porTxt(e,a[S.pre+"_por_nombre"],a[S.pre+"_at"],a[S.pre+"_nota"])}</div>
+    </div>;
     return <div className="av-tarea">
-      <div className="av-tarea-h">🦺 S&H {(fal.length>0||!avTareaAbierta(e))&&<AvisoChip e={e} m={AV_TAREA}/>}
+      <div className="av-tarea-h">{S.t} {(fal.length>0||!avTareaAbierta(e))&&<AvisoChip e={e} m={AV_TAREA}/>}
         {fal.length?<span className="av-falta">Falta habilitar: {[nIng&&`${nIng} sin Ingreso`,nCha&&`${nCha} sin Subir a Chalet`].filter(Boolean).join(" · ")}</span>
           :<span style={{color:"var(--gr)",fontWeight:500}}>✓ Todos con {a.sube_chalet?"Ingreso y Subir a Chalet":"Ingreso"} habilitado</span>}
-        {porTxt(e,a.sh_por_nombre,a.sh_at,a.sh_nota)}
+        {porTxt(e,a[S.pre+"_por_nombre"],a[S.pre+"_at"],a[S.pre+"_nota"])}
       </div>
-      {(fal.length>0||!avTareaAbierta(e))&&a.estado!=="anulado"&&<div className="av-tarea-b">{botones(a,"sh")}</div>}
+      {(fal.length>0||!avTareaAbierta(e))&&a.estado!=="anulado"&&<div className="av-tarea-b">{botones(a,area)}</div>}
     </div>;
   };
   const bloqueInt=(a)=>{const e=a.estado_int||"pendiente";return <div className="av-tarea">
@@ -3351,8 +3379,8 @@ function AvisosPanel({user,modo,falta,onClose}){
     {a.sube_chalet&&<span className={"av-hb "+(h.cha?"no":"si")}>{h.cha?"✗":"✓"} Chalet</span>}
   </span>;};
   const ok=lista&&!lista.err&&(esInt||info!==null);
-  const abiertoGestion=(a)=>a.estado==="pendiente"||a.estado==="visto"||(avShCandidato(a)&&avShFaltan(a,info).length>0)||avIntAbierta(a);
-  const abiertoSH=(a)=>avShCandidato(a)&&avShFaltan(a,info).length>0;
+  const abiertoGestion=(a)=>a.estado==="pendiente"||a.estado==="visto"||((avShCandidato(a,"sh")||avShCandidato(a,"shdoc"))&&avShFaltan(a,info).length>0)||avIntAbierta(a);
+  const abiertoSH=(a)=>avShCandidato(a,areaSH)&&avShFaltan(a,info).length>0;
   const vis=!ok?[]:lista.filter(a=>a.estado!=="anulado"||(gestion&&filtro==="todos")).filter(a=>filtro==="todos"||(esSH?abiertoSH(a):esInt?avIntAbierta(a):abiertoGestion(a)));
   const nPend=!ok?0:esSH?lista.filter(abiertoSH).length:esInt?lista.filter(avIntAbierta).length:lista.filter(a=>a.estado==="pendiente").length;
   const titPend=!nPend?"":esSH?` · ${nPend} con gente sin habilitar`:esInt?` · ${nPend} estadía${nPend===1?"":"s"} para resolver`:` · ${nPend} pendiente${nPend===1?"":"s"}`;
@@ -3374,18 +3402,18 @@ function AvisosPanel({user,modo,falta,onClose}){
           <button className="bsm" style={{marginLeft:"auto"}} onClick={cargar}>↻ Actualizar</button>
         </div>
         <div style={{fontSize:12,color:"var(--tx2)",marginBottom:10,lineHeight:1.45}}>{esSH
-          ?"Avisos con gente a la que le falta habilitación de S&H (Ingreso, y Subir a Chalet si suben). Tocá 👁 Visto para que quien avisó sepa que lo estás viendo (podés dejar un comentario). Cuando habilitás en Personal, sale sola de la lista."
+          ?(areaSH==="shdoc"?"S&H Documentación: avisos con gente a la que le falta habilitación de S&H (Ingreso, y Subir a Chalet si suben). ":"S&H Campamento: avisos con gente a la que le falta habilitación de S&H (Ingreso, y Subir a Chalet si suben). ")+"Tocá 👁 Visto para que quien avisó sepa que lo estás viendo (podés dejar un comentario). Cuando habilitás en Personal, sale sola de la lista. Abajo de cada aviso se ve también cómo va "+AV_AREA_NOM[otraSH]+"."
           :esInt?"Avisos que piden estadía. Tocá 👁 Visto para que quien avisó sepa que te estás ocupando (podés dejar un comentario, por ejemplo dónde se alojan)."
           :"Abiertos: avisos pendientes o vistos, y los que S&H o Intendencia todavía no tomaron. Debajo de cada aviso se ve si S&H e Intendencia tomaron el caso y su comentario."}</div>
         {vis.length===0?<div style={{color:"var(--tx3)",fontSize:13,padding:10}}>{filtro==="abiertos"?"No hay nada pendiente. 🎉":"Todavía no hay avisos."}</div>
           :vis.map(a=>esInt
             ?<AvisoCard key={a.id} a={a} tareas={bloqueInt(a)}/>
             :esSH
-            ?<AvisoCard key={a.id} a={a} personaExtra={(p)=>habCel(a,p)} tareas={bloqueSH(a)}/>
+            ?<AvisoCard key={a.id} a={a} personaExtra={(p)=>habCel(a,p)} tareas={<>{bloqueSH(a,areaSH)}{bloqueSH(a,otraSH,true)}</>}/>
             :<AvisoCard key={a.id} a={a}
               personaExtra={(p)=>avHabsP(a,p,info).enBase?habCel(a,p)
                 :<button className="bsm" style={{padding:"2px 8px",fontSize:11,whiteSpace:"nowrap"}} onClick={()=>alta(p)}>+ Dar de alta</button>}
-              tareas={<>{a.estado!=="anulado"&&bloqueSH(a)}{a.estadia&&bloqueInt(a)}</>}
+              tareas={<>{a.estado!=="anulado"&&<>{bloqueSH(a,"sh")}{bloqueSH(a,"shdoc")}</>}{a.estadia&&bloqueInt(a)}</>}
               extra={<>
                 {a.estado==="pendiente"&&<button className="bsm" disabled={busy===a.id} onClick={()=>estado(a,"visto")}>👁 Visto</button>}
                 {(a.estado==="pendiente"||a.estado==="visto")&&<button className="bsm" style={{color:"var(--gr)",borderColor:"rgba(16,185,129,.45)"}} disabled={busy===a.id} onClick={()=>estado(a,"resuelto")}>✓ Aviso resuelto</button>}
@@ -3401,13 +3429,13 @@ function AvisosPanel({user,modo,falta,onClose}){
 // Rev155: S&H o Intendencia toman el caso del aviso, con un comentario opcional que ven quien avisó, CP y admin.
 // (Reemplaza la ventana de alojamiento por persona de la Rev153: ahora es solo comentario.)
 function TomarCasoModal({a,area,onOk,onClose}){
-  const ya=(area==="int"?a.estado_int:a.estado_sh)==="resuelto";
-  const[nota,setNota]=useState((area==="int"?a.int_nota:a.sh_nota)||"");
+  const ya=(area==="int"?a.estado_int:a[AV_SH[area].campo])==="resuelto";
+  const[nota,setNota]=useState((area==="int"?a.int_nota:a[AV_SH[area].pre+"_nota"])||"");
   const[busy,setBusy]=useState(false);
   const n=(a.personas||[]).length;
   const listo=async()=>{if(busy)return;setBusy(true);const r=await onOk(nota.trim()||null);setBusy(false);if(r)onClose();};
   return <div className="mo"><div className="md" style={{maxWidth:480}}>
-    <div className="mh"><div className="mt">{area==="int"?"🛏️ Estadía":"🦺 S&H"} — {ya?"comentario":"visto"}</div><button className="mc" onClick={onClose}>x</button></div>
+    <div className="mh"><div className="mt">{area==="int"?"🛏️ Estadía":AV_SH[area].t} — {ya?"comentario":"visto"}</div><button className="mc" onClick={onClose}>x</button></div>
     <div className="mb">
       <div style={{fontSize:13,color:"var(--tx2)",marginBottom:10,lineHeight:1.45}}>Aviso de {a.creado_por_nombre||"—"} · {n} persona{n===1?"":"s"}. Quien avisó, CP y admin van a ver que tomaste el caso y el comentario.</div>
       <div className="f"><label>Comentario (opcional)</label><textarea value={nota} onChange={e=>setNota(e.target.value)} placeholder={area==="int"?"Ej: dónde se alojan":"Algo que quien avisó tenga que saber"}/></div>
@@ -4669,7 +4697,7 @@ function Usuarios({currentUser}){
       <tbody>{list.map(u=><tr key={u.id}>
         <td><div style={{display:"flex",alignItems:"center",gap:8}}><div className="av">{ini(u.nombre)}</div><span style={{fontWeight:500}}>{u.nombre}</span>{u.id===currentUser.id&&<span style={{fontSize:10,fontFamily:"var(--fm)",color:"var(--acc)",background:"rgba(245,158,11,.1)",border:"1px solid rgba(245,158,11,.3)",padding:"1px 6px",borderRadius:3,marginLeft:4}}>vos</span>}</div></td>
         <td className="mn" style={{fontSize:12,color:"var(--tx2)"}}>{u.email}</td>
-        <td><span className={`tag ${RC[u.rol]||"t-p"}`}>{RL[u.rol]||u.rol}</span></td>
+        <td><span className={`tag ${RC[u.rol]||"t-p"}`}>{u.rol==="sh"&&u.sh_area==="documentacion"?"S&H Documentación":(RL[u.rol]||u.rol)}</span></td>
         <td style={{color:"var(--tx2)",fontSize:13}}>{u.puesto_nombre||"—"}</td>
       </tr>)}</tbody>
     </table></div>}
@@ -9540,18 +9568,18 @@ function Login({onLogin,onPublic}){
 const SIM_ROLES=[
   {rol:"sobrestante",t:"Sobrestante"},{rol:"jefe_obra",t:"Jefe de obra"},
   {rol:"compras",t:"Compras"},{rol:"ambiente",t:"Ambiente"},{rol:"intendencia",t:"Intendencia"},
-  {rol:"logistica",t:"Logística"},{rol:"sh",t:"S&H"},{rol:"cp",t:"Control de personal (CP)"},
+  {rol:"logistica",t:"Logística"},{rol:"sh",t:"S&H Campamento"},{rol:"sh",sh_area:"documentacion",t:"S&H Documentación"},{rol:"cp",t:"Control de personal (CP)"},
   {rol:"puesto",puesto_nombre:"Puesto 1",t:"Puesto 1"},{rol:"puesto",puesto_nombre:"Puesto 2",t:"Puesto 2"},{rol:"puesto",puesto_nombre:"Puesto 3",t:"Puesto 3"},
   {rol:"cocina_campamento",t:"Cocina campamento"},{rol:"cocina_chalet",t:"Cocina chalet"},{rol:"admin_viandas",t:"Admin viandas (Lagunas)"},
 ];
-const simLbl=(x)=>x?(x.rol==="puesto"?x.puesto_nombre:(SIM_ROLES.find(r=>r.rol===x.rol)||{t:x.rol}).t):"";
+const simLbl=(x)=>x?(x.rol==="puesto"?x.puesto_nombre:(SIM_ROLES.find(r=>r.rol===x.rol&&(r.sh_area||null)===(x.sh_area||null))||{t:x.rol}).t):"";
 function VerComoModal({actual,onElegir,onClose}){
   return <div className="mo"><div className="md">
     <div className="mh"><div className="mt">👁 Ver la app como…</div><button className="mc" onClick={onClose}>x</button></div>
     <div className="mb">
       <div style={{fontSize:13,color:"var(--tx2)",marginBottom:12,lineHeight:1.5}}>Elegí un rol y la app se muestra como la ve ese usuario: las mismas solapas y opciones. Mientras tanto <b>no se guarda ningún cambio</b>.</div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))",gap:8}}>
-        {SIM_ROLES.map(r=>{const on=actual&&actual.rol===r.rol&&(actual.puesto_nombre||null)===(r.puesto_nombre||null);
+        {SIM_ROLES.map(r=>{const on=actual&&actual.rol===r.rol&&(actual.puesto_nombre||null)===(r.puesto_nombre||null)&&(actual.sh_area||null)===(r.sh_area||null);
           return <button key={r.t} className="bsm" style={{padding:"10px 12px",fontSize:14,textAlign:"left",borderColor:on?"var(--acc)":undefined,color:on?"var(--acc)":undefined}} onClick={()=>onElegir(r)}>{on?"✓ ":""}{r.t}</button>;})}
       </div>
     </div>
@@ -9659,7 +9687,7 @@ function App(){
   if(checking)return <div className="lwrap"><Spin t="Iniciando..."/></div>;
   if(publicMode)return <PublicDashboard onBack={()=>setPublicMode(false)}/>;
   if(!user)return <Login onLogin={login} onPublic={()=>setPublicMode(true)}/>;
-  const uv=sim&&user.rol==="admin"?{...user,rol:sim.rol,puesto_nombre:sim.puesto_nombre||null}:user;
+  const uv=sim&&user.rol==="admin"?{...user,rol:sim.rol,puesto_nombre:sim.puesto_nombre||null,sh_area:sim.sh_area||null}:user;
   const tabs=TABS[uv.rol]||[];
   return <div className="app">
     <div className="topbar">
