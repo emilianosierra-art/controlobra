@@ -630,10 +630,10 @@ button.jo-fp:hover{filter:brightness(1.3)}
 const{useState,useEffect,useRef,useCallback,useMemo}=React;
 // Etiqueta de versión — chip visible en topbar / login / vista pública para saber qué código está corriendo.
 // Actualizar en cada revisión nueva. Si cambia y en tablet/celu no lo ves, hay que borrar caché o abrir en incógnito.
-const APP_REV="Rev161";
+const APP_REV="Rev162";
 // Rev143: número de versión que se muestra al lado de CONTROLOBRA: AAMM.revisión.DD con la fecha de la revisión
 // (ej. 2611.143.14 = revisión 143 del 14/11/2026). En cada revisión nueva se actualizan APP_REV y APP_FECHA.
-const APP_FECHA="2026-12-03";
+const APP_FECHA="2026-12-04";
 const APP_VER=APP_FECHA.slice(2,4)+APP_FECHA.slice(5,7)+"."+APP_REV.replace(/\D/g,"")+"."+APP_FECHA.slice(8,10);
 const SB_URL="https://fuqemgiaspxkvfktsjmo.supabase.co";
 const SB_KEY="sb_publishable_HjbSY_QNP7X4SY83tbXM5g_b5ls7tjZ";
@@ -1393,8 +1393,11 @@ const calcPosicionesMontana=async()=>{
   const sesIds=ses.map(s=>s.id);
   let regs=[];
   if(sesIds.length>0){
-    const{data}=await db.sel("registros_acceso",{cols:"persona_id,dni_raw,sesion_id",inFilter:["sesion_id",sesIds]});
-    regs=data||[];
+    // Rev162: de a 150 sesiones (una lista muy larga en la URL hace fallar la consulta)
+    for(let i=0;i<sesIds.length;i+=150){
+      const{data}=await db.sel("registros_acceso",{cols:"persona_id,dni_raw,sesion_id",inFilter:["sesion_id",sesIds.slice(i,i+150)]});
+      regs=regs.concat(data||[]);
+    }
   }
   const sesById={};ses.forEach(s=>{sesById[s.id]=s;});
   const dniToId={};regs.forEach(r=>{if(r.persona_id&&r.dni_raw)dniToId[r.dni_raw]=r.persona_id;});
@@ -2141,20 +2144,24 @@ function PersonaDetalleModal({persona,proyectoId,onClose}){
       else if(enPredio)setUbicacion("predio");
       else setUbicacion("fuera");
 
-      // Historial de accesos (últimos 20)
-      const todayStr=today();
-      const[{data:regs},{data:mans}]=await Promise.all([
-        db.sel("registros_acceso",{cols:"sesion_id,resultado,orden_escaneo",f:[["persona_id","eq",persona.id]],lim:2000}),
+      // Historial de accesos. Rev162: se piden las últimas fichadas ya con su pasada (sesión) incluida y ordenadas. Antes se
+      // traían TODAS las sesiones de la persona en una sola consulta con la lista de ids en la URL: con los choferes (~800
+      // fichadas) la URL pasaba el límite del servidor y solo se veían los movimientos manuales. También suma las fichadas
+      // en las que se tipeó el DNI en vez de escanearlo (quedan sin persona_id).
+      const colsR="sesion_id,created_at,sesiones_acceso(id,cerrada_at,direccion,puesto,vehiculo_id)";
+      const[{data:regs},{data:regsDni},{data:mans}]=await Promise.all([
+        db.sel("registros_acceso",{cols:colsR,f:[["persona_id","eq",persona.id]],ord:"created_at.desc",lim:40}),
+        persona.dni?db.sel("registros_acceso",{cols:colsR,f:[["persona_id","is","null"],["dni_raw","eq",persona.dni]],ord:"created_at.desc",lim:20}):{data:[]},
         db.sel("movimientos_manuales",{cols:"id,created_at,direccion,puesto",f:[["persona_id","eq",persona.id]],ord:"created_at.desc",lim:30}),
       ]);
       let sesiones=[];
-      if(regs&&regs.length){
-        const sesIds=[...new Set(regs.map(r=>r.sesion_id))];
-        const{data:ses}=await db.sel("sesiones_acceso",{cols:"id,cerrada_at,direccion,puesto,vehiculo_id",inFilter:["id",sesIds],ord:"cerrada_at.desc",lim:50});
-        const vids=[...new Set((ses||[]).filter(s=>s.vehiculo_id).map(s=>s.vehiculo_id))];
+      const vistas=new Set(),ses=[];
+      [...(regs||[]),...(regsDni||[])].forEach(r=>{const x=r.sesiones_acceso;if(x&&x.id&&!vistas.has(x.id)){vistas.add(x.id);ses.push(x);}});
+      if(ses.length){
+        const vids=[...new Set(ses.filter(s=>s.vehiculo_id).map(s=>s.vehiculo_id))];
         let vm={};
         if(vids.length){const{data:vehs}=await db.sel("vehiculos",{cols:"id,patente",inFilter:["id",vids]});(vehs||[]).forEach(v=>{vm[v.id]=v;});}
-        sesiones=(ses||[]).map(s=>({...s,veh:vm[s.vehiculo_id]||null,tipo:"sesion"}));
+        sesiones=ses.map(s=>({...s,veh:vm[s.vehiculo_id]||null,tipo:"sesion"}));
       }
       const manuales=(mans||[]).map(m=>({id:m.id,cerrada_at:m.created_at,direccion:m.direccion,puesto:m.puesto,veh:null,tipo:"manual"}));
       // Combinar y ordenar por fecha
