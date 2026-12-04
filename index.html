@@ -630,7 +630,7 @@ button.jo-fp:hover{filter:brightness(1.3)}
 const{useState,useEffect,useRef,useCallback,useMemo}=React;
 // Etiqueta de versión — chip visible en topbar / login / vista pública para saber qué código está corriendo.
 // Actualizar en cada revisión nueva. Si cambia y en tablet/celu no lo ves, hay que borrar caché o abrir en incógnito.
-const APP_REV="Rev164";
+const APP_REV="Rev165";
 // Rev143: número de versión que se muestra al lado de CONTROLOBRA: AAMM.revisión.DD con la fecha de la revisión
 // (ej. 2611.143.14 = revisión 143 del 14/11/2026). En cada revisión nueva se actualizan APP_REV y APP_FECHA.
 const APP_FECHA="2026-12-04";
@@ -5641,19 +5641,20 @@ function CmdNoRetiraron(){
       </>}
   </div>;
 }
-// Rev136: conteo de viandas por empresa y/o personas (solo admin). En un rango de días y para las comidas elegidas:
-//  · Programadas = programadas en el Radar para cada persona (viandas_calendario).
-//  · Retiradas = programadas que se retiraron (al menos una ese día).   · No retiradas = programadas que no se retiraron.
-//  · Sin pedir = entregadas un día que no la tenía programada.   · Repetidas = más de una el mismo día.
-//  · Total entregadas = todas las viandas entregadas (viandas_despachos, cualquier puesto) = retiradas + sin pedir + repetidas.
-// Rev164 (pedido del 04/12): lo que se le paga a Lagunas sale del PEDIDO (última foto + correcciones a mano + ajuste de
-// almuerzo), no del Radar. Por día y comida, con la regla del certificado: pagadas y no retiradas = pedido − entregadas
-// (almuerzo y cena; merienda = 0 porque se paga lo despachado; desayuno solo los días que se escanearon desayunos).
-// Como la foto es un total por día (no dice de qué empresa es cada vianda), lo pagado y no retirado de cada día se
-// reparte entre las personas que tenían esa comida programada y no la retiraron ese día (en partes iguales); por
-// empresa es la suma de su gente. La empresa se agrupa como en el conteo (empresaGrupo). Se ve y se baja en PDF y Excel.
+// Rev136: conteo de viandas por empresa y/o personas (solo admin), en un rango de días y para las comidas elegidas.
+// Vocabulario (pedido del 04/12): PEDIDO = lo que se le pide a Lagunas (foto del pedido semanal + correcciones a mano);
+// PROGRAMADO = los comensales del Radar día por día; DESPACHADO = lo que cada uno retira con el QR.
+//  · Lo comprado a Lagunas (toda la obra, Rev164): por día y comida, pedido contra despachado con la regla del certificado.
+//    Comprado de más = pedido − despachado (almuerzo y cena; merienda se paga lo despachado; desayuno no se mide: no se escanea).
+//  · Según el Radar / Por empresa / Por persona (Rev165): programado contra despachado, persona por persona y día por día.
+//    No despachadas = programadas que esa persona no retiró ese día. $ = no despachadas × precio, solo almuerzo y cena
+//    (desayuno: solo programadas porque no se escanea; merienda: sin $ porque se paga solo lo despachado).
+// La empresa se agrupa como en el conteo (empresaGrupo). Se ve y se baja en PDF y Excel.
 const cmdPct=(a,b)=>b?Math.round(a*100/b)+'%':'—';
-const cmdN1=(n)=>(Math.round(n*10)/10).toLocaleString('es-AR',{maximumFractionDigits:1});
+// Qué columnas lleva cada comida por empresa / por persona (Rev165)
+const CMD_CE_COLS={desayuno:['P'],almuerzo:['P','R','N','$'],merienda:['P','R'],cena:['P','R','N','$']};
+const CMD_CE_LBL={P:'Programadas',R:'Despachadas',N:'No despachadas',$:'$ no despachado'};
+const cmdCeConPlata=(k)=>CMD_CE_COLS[k].includes('$');
 function CmdConteoEmpresa(){
   const hoy=cmdIsoDate(new Date()),ayer=cmdAddDays(hoy,-1);
   const[desde,setDesde]=useState(cmdAddDays(ayer,-6));
@@ -5719,9 +5720,9 @@ function CmdConteoEmpresa(){
         compra[iso]={};
         CMD_COMIDAS.forEach(c=>{const k=c.key,aj=(aju&&aju[iso]&&aju[iso][k])?aju[iso][k].cantidad:0;
           const r=certCalc3(k,prog[k]||0,pedido[k]||0,aj,D?(D[k]||0):null);
-          // null = no se puede saber (ese día no hay despachos cargados, o desayunos que no se escanean)
-          const pnr=k==='merienda'?0:(!D||(k==='desayuno'&&!(D.desayuno>0)))?null:Math.max(0,r.acordado-(D[k]||0));
-          compra[iso][k]={pedido:r.acordado,entregadas:D?(D[k]||0):0,facturado:r.fact,pnr,devueltas:k==='merienda'&&D?Math.max(0,r.acordado-(D[k]||0)):0};});
+          // Rev165: el desayuno nunca se mide (no se escanea). null = no se sabe (ese día no hay despachos cargados)
+          const pnr=k==='merienda'?0:(k==='desayuno'||!D)?null:Math.max(0,r.acordado-(D[k]||0));
+          compra[iso][k]={pedido:r.acordado,despachadas:D?(D[k]||0):0,facturado:r.fact,pnr,devueltas:k==='merienda'&&D?Math.max(0,r.acordado-(D[k]||0)):0};});
       });
       setDatos({filas:Object.values(por),compra,dias,sinFoto,sinDesp});setCargando(false);
     })().catch(()=>{if(vivo){setDatos({err:true});setCargando(false);}});
@@ -5742,40 +5743,27 @@ function CmdConteoEmpresa(){
   const pr=(k)=>{const n=Number(String(precios[k]==null?'':precios[k]).replace(',','.'));return isFinite(n)&&n>0?n:0;};
   const hayPrecio=sel.some(c=>pr(c.key)>0);
   const fmt$=(n)=>'$ '+n.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
-  // Rev164: lo comprado (toda la obra) y el reparto de lo pagado y no retirado entre quienes no retiraron
-  const reparto=useMemo(()=>{
-    if(!datos||!datos.compra)return null;
-    const W={};
-    datos.filas.forEach(x=>Object.entries(x.dias).forEach(([iso,dd])=>CMD_COMIDAS.forEach(c=>{const e=dd[c.key];if(e&&e.p&&!e.n){const kk=iso+'|'+c.key;W[kk]=(W[kk]||0)+1;}})));
-    const porP={};
-    datos.filas.forEach(x=>{const o={};Object.entries(x.dias).forEach(([iso,dd])=>CMD_COMIDAS.forEach(c=>{const e=dd[c.key];if(!(e&&e.p&&!e.n))return;
-      const cp=datos.compra[iso]&&datos.compra[iso][c.key];if(cp&&cp.pnr)o[c.key]=(o[c.key]||0)+cp.pnr/W[iso+'|'+c.key];}));porP[x.k]=o;});
-    const sinAsignar=certCero();
-    datos.dias.forEach(iso=>CMD_COMIDAS.forEach(c=>{const cp=datos.compra[iso][c.key];if(cp.pnr&&!W[iso+'|'+c.key])sinAsignar[c.key]+=cp.pnr;}));
-    return{porP,sinAsignar};
-  },[datos]);
-  const asigC=(x,k)=>(reparto&&reparto.porP[x.k]&&reparto.porP[x.k][k])||0;
-  const asigP=(x)=>sel.reduce((a,c)=>a+asigC(x,c.key),0);
-  const plataP=(x)=>sel.reduce((a,c)=>a+asigC(x,c.key)*pr(c.key),0);
-  const compraC=sel.map(c=>{const o={c,pedido:0,entregadas:0,facturado:0,pnr:0,devueltas:0,sinDato:0,sinAsignar:reparto?reparto.sinAsignar[c.key]:0};
-    ((datos&&datos.dias)||[]).forEach(iso=>{const x=datos.compra[iso][c.key];o.pedido+=x.pedido;o.entregadas+=x.entregadas;o.facturado+=x.facturado;o.devueltas+=x.devueltas;if(x.pnr===null)o.sinDato++;else o.pnr+=x.pnr;});
+  // Rev165: $ de lo programado y no despachado (solo almuerzo y cena)
+  const plataC=(u,k)=>cmdCeConPlata(k)?u.N*pr(k):0;
+  const plataL=(porC)=>porC.reduce((a,u,i)=>a+plataC(u,sel[i].key),0);
+  const valCol=(u,k,col)=>col==='P'?u.P:col==='R'?u.R:col==='N'?u.N:plataC(u,k);
+  // Lo comprado (toda la obra)
+  const compraC=sel.map(c=>{const o={c,pedido:0,despachadas:0,facturado:0,pnr:0,devueltas:0,sinDato:0};
+    ((datos&&datos.dias)||[]).forEach(iso=>{const x=datos.compra[iso][c.key];o.pedido+=x.pedido;o.despachadas+=x.despachadas;o.facturado+=x.facturado;o.devueltas+=x.devueltas;if(x.pnr===null)o.sinDato++;else o.pnr+=x.pnr;});
     o.plata=o.pnr*pr(c.key);return o;});
   const compraPlata=compraC.reduce((a,x)=>a+x.plata,0),compraPnr=compraC.reduce((a,x)=>a+x.pnr,0);
-  const nDias=((datos&&datos.dias)||[]).length;
-  const pnrTxt=(x)=>x.c.key==='merienda'?'0':x.sinDato===nDias&&nDias?'no se mide':String(x.pnr);
-  const pnrNota=(x)=>x.c.key==='merienda'?'Se paga lo despachado'+(x.devueltas?': '+x.devueltas+' devueltas, no se pagan':''):x.c.key==='desayuno'&&x.sinDato===nDias?'Los desayunos no se escanean':x.sinDato?x.sinDato+' día'+(x.sinDato===1?'':'s')+' sin despachos cargados: no se cuentan':'';
+  const pnrTxt=(x)=>x.c.key==='desayuno'?'no se mide':x.c.key==='merienda'?'0':String(x.pnr);
+  const pnrNota=(x)=>x.c.key==='desayuno'?'Los desayunos no se escanean: no se puede saber cuántos se despacharon':x.c.key==='merienda'?'Se paga lo despachado'+(x.devueltas?': '+x.devueltas+' pedidas de más, no se pagan':''):x.sinDato?x.sinDato+' día'+(x.sinDato===1?'':'s')+' sin despachos cargados: no se cuentan':'';
   const avisosCompra=[
     datos&&datos.sinFoto&&datos.sinFoto.length?'Sin foto del pedido confirmada el '+datos.sinFoto.map(certLblDia).join(', ')+': esos días se toma el Radar.':null,
-    datos&&datos.sinDesp&&datos.sinDesp.length?'Sin despachos cargados el '+datos.sinDesp.map(certLblDia).join(', ')+': esos días no se sabe qué se retiró y no entran en "pagadas y no retiradas".':null,
-    compraC.some(x=>x.sinAsignar>0)?'Sin asignar a nadie (el pedido de ese día era mayor a lo programado en el Radar): '+compraC.filter(x=>x.sinAsignar>0).map(x=>x.c.label+' '+x.sinAsignar).join(', ')+'.':null,
+    datos&&datos.sinDesp&&datos.sinDesp.length?'Sin despachos cargados el '+datos.sinDesp.map(certLblDia).join(', ')+': esos días no se sabe qué se despachó y no entran en "comprado de más".':null,
   ].filter(Boolean);
-  // Por empresa: cada comida (retiradas / programadas) y lo pagado y no retirado que le toca
+  // Por empresa: cada comida programado contra despachado, y el $ de lo no despachado (almuerzo y cena)
   const porEmpresa=(()=>{const g={};filas.forEach(x=>{(g[x.emp]=g[x.emp]||[]).push(x);});
-    return Object.entries(g).map(([e,l])=>{const porC=sel.map(c=>({...suma(l.map(x=>cuenta(x,[c.key]))),asig:l.reduce((a,x)=>a+asigC(x,c.key),0)}));
-      const asig=porC.reduce((a,u)=>a+u.asig,0),plata=porC.reduce((a,u,i)=>a+u.asig*pr(sel[i].key),0);
-      return{e,n:l.length,l,porC,asig,plata,...suma(l.map(x=>cuenta(x,keys)))};}).sort((a,b)=>a.e.localeCompare(b.e,'es'));})();
-  const totAsigC=sel.map(c=>filas.reduce((a,x)=>a+asigC(x,c.key),0));
-  const totAsig=totAsigC.reduce((a,b)=>a+b,0),totAsigPlata=totAsigC.reduce((a,v,i)=>a+v*pr(sel[i].key),0);
+    return Object.entries(g).map(([e,l])=>{const porC=sel.map(c=>suma(l.map(x=>cuenta(x,[c.key]))));
+      return{e,n:l.length,porC,plata:plataL(porC),...suma(l.map(x=>cuenta(x,keys)))};}).sort((a,b)=>a.e.localeCompare(b.e,'es'));})();
+  const totPlata=plataL(porComida);
+  const hayPlataCols=sel.some(c=>cmdCeConPlata(c.key));
   const verPersonas=emps.size>0||!!q.trim();
   const conDetalle=detPdf===null?verPersonas:detPdf;
   const titulo=emps.size?[...emps].sort((a,b)=>a.localeCompare(b,'es')).join(' + '):'Todas las empresas';
@@ -5785,12 +5773,14 @@ function CmdConteoEmpresa(){
     else if(k==='ant'){const[y,m]=hoy.split('-').map(Number);setDesde(cmdIsoDate(new Date(y,m-2,1)));setHasta(cmdIsoDate(new Date(y,m-1,0)));}
     else{setHasta(ayer);setDesde(cmdAddDays(ayer,-(k-1)));}
   };
-  const notaTxt='Pedido = lo pedido a Lagunas (última foto del pedido + correcciones a mano + ajuste de almuerzo). Entregadas = todas las viandas despachadas. Facturado = lo que corresponde pagar según el certificado. Pagadas y no retiradas = pedido − entregadas, día por día (almuerzo y cena; la merienda se paga solo lo despachado; los desayunos solo si se escanearon). Por empresa y por persona, lo pagado y no retirado de cada día se reparte en partes iguales entre quienes tenían esa comida programada en el Radar y no la retiraron ese día. Programadas = programadas en el Radar para cada persona; Retiradas = programadas que se retiraron; Sin pedir = entregadas sin estar programadas; Repetidas = más de una el mismo día.'+(hasta>=hoy?' El período incluye hoy, que está en curso.':'');
-  // Excel: Resumen (comprado + Radar), Comprado por día, Por empresa y Por persona
+  const notaTxt='Pedido = lo que se le pide a Lagunas (foto del pedido semanal + correcciones a mano + ajuste de almuerzo). Programado = los comensales del Radar, día por día. Despachado = lo que cada uno retira con el QR. Facturado = lo que corresponde pagar según el certificado. Comprado de más = pedido − despachado, día por día, de lo que se paga (almuerzo y cena; la merienda se paga solo lo despachado; el desayuno no se escanea). Por empresa y por persona: No despachadas = programadas que esa persona no retiró ese día; $ no despachado = no despachadas × precio unitario, solo almuerzo y cena (desayuno: solo programadas; merienda: sin $, se paga lo despachado). Sin programar = despachadas sin estar programadas; Repetidas = más de una el mismo día.'+(hasta>=hoy?' El período incluye hoy, que está en curso.':'');
+  // Celda compacta de una comida (pantalla y PDF): desp. / prog. y, si corresponde, no despachadas y $
+  const celdaTxt=(u,k)=>{if(k==='desayuno')return u.P?String(u.P):'—';if(!u.P&&!u.R)return'—';return u.R+' / '+u.P;};
+  // Excel: Resumen, Comprado por día, Por empresa y Por persona
   const excel=async()=>{
     try{
       const XLSX=await joLoadXLSX();
-      const M='"$" #,##0.00',r2=(n)=>Math.round(n*100)/100,r1=(n)=>Math.round(n*10)/10;
+      const M='"$" #,##0.00',r2=(n)=>Math.round(n*100)/100;
       const info=[
         ['Conteo de viandas — '+titulo],
         ['Período: '+cmdFmtDate(desde)+' al '+cmdFmtDate(hasta)+' · Comidas: '+sel.map(c=>c.label).join(', ')+(q.trim()?' · Personas que coinciden con "'+q.trim()+'"':'')+' · '+filas.length+' persona'+(filas.length===1?'':'s')+' · Generado '+joFechaHora(Date.now())],
@@ -5799,56 +5789,54 @@ function CmdConteoEmpresa(){
       ];
       const z=(ws,r0,r1_,cols,f)=>{for(let r=r0;r<=r1_;r++)cols.forEach(c=>{const a=XLSX.utils.encode_cell({r,c});if(ws[a]&&ws[a].t==='n')ws[a].z=f;});};
       // 1) Resumen
-      const a1=[...info,['LO COMPRADO A LAGUNAS (toda la obra)'],['Comida','Pedido','Entregadas','Facturado','Pagadas y no retiradas','Precio unitario','$ pagado y no retirado','Aclaración']];
+      const a1=[...info,['LO COMPRADO A LAGUNAS (toda la obra)'],['Comida','Pedido','Despachadas','Facturado','Comprado de más','Precio unitario','$ comprado de más','Aclaración']];
       const c0=a1.length;
-      compraC.forEach(x=>a1.push([x.c.label,x.pedido,x.entregadas,x.facturado,pnrTxt(x)==='no se mide'?'no se mide':x.pnr,pr(x.c.key)||'',r2(x.plata),pnrNota(x)]));
+      compraC.forEach(x=>a1.push([x.c.label,x.pedido,x.c.key==='desayuno'?'—':x.despachadas,x.facturado,x.c.key==='desayuno'?'no se mide':x.pnr,pr(x.c.key)||'',x.c.key==='desayuno'?'—':r2(x.plata),pnrNota(x)]));
       a1.push(['TOTAL','','','',compraPnr,'',r2(compraPlata),'']);
       const c1=a1.length-1;
       avisosCompra.forEach(t=>a1.push([t]));
-      a1.push([],['SEGÚN EL RADAR (programadas por persona) — '+titulo],['Comida','Programadas','Retiradas','No retiradas','Sin pedir','Repetidas','Total entregadas','% retiro','Pagadas y no retiradas (asignadas)','$ asignado']);
+      a1.push([],['SEGÚN EL RADAR (programado contra despachado) — '+titulo],['Comida','Programadas','Despachadas','No despachadas','Sin programar','Repetidas','Total despachadas','% despachado']);
       const p0=a1.length;
-      porComida.forEach((x,i)=>a1.push([x.c.label,x.P,x.R,x.N,x.Fu,x.Rep,x.V,x.P?x.R/x.P:'',r1(totAsigC[i]),r2(totAsigC[i]*pr(x.c.key))]));
-      a1.push(['TOTAL',total.P,total.R,total.N,total.Fu,total.Rep,total.V,total.P?total.R/total.P:'',r1(totAsig),r2(totAsigPlata)]);
+      porComida.forEach(x=>a1.push(x.c.key==='desayuno'?[x.c.label,x.P,'—','—','—','—','—','—']:[x.c.label,x.P,x.R,x.N,x.Fu,x.Rep,x.V,x.P?x.R/x.P:'']));
       const p1=a1.length-1;
       a1.push([],[notaTxt]);
       const w1=XLSX.utils.aoa_to_sheet(a1);
-      z(w1,c0,c1,[5,6],M);z(w1,p0,p1,[7],'0%');z(w1,p0,p1,[9],M);
-      w1['!cols']=[{wch:16},{wch:12},{wch:12},{wch:12},{wch:20},{wch:15},{wch:22},{wch:40},{wch:22},{wch:16}];
+      z(w1,c0,c1,[5,6],M);z(w1,p0,p1,[7],'0%');
+      w1['!cols']=[{wch:16},{wch:12},{wch:13},{wch:12},{wch:16},{wch:15},{wch:18},{wch:50}];
       // 2) Comprado por día
-      const a2=[...info,['Fecha',...sel.flatMap(c=>[c.label+' · pedido',c.label+' · entregadas',c.label+' · pagadas y no retiradas'])]];
-      datos.dias.forEach(iso=>a2.push([cmdFmtDate(iso),...sel.flatMap(c=>{const x=datos.compra[iso][c.key];return[x.pedido,x.entregadas,x.pnr===null?'sin dato':x.pnr];})]));
-      a2.push(['TOTAL',...compraC.flatMap(x=>[x.pedido,x.entregadas,pnrTxt(x)==='no se mide'?'sin dato':x.pnr])]);
+      const a2=[...info,['Fecha',...sel.flatMap(c=>[c.label+' · pedido',c.label+' · despachado',c.label+' · comprado de más'])]];
+      datos.dias.forEach(iso=>a2.push([cmdFmtDate(iso),...sel.flatMap(c=>{const x=datos.compra[iso][c.key];return[x.pedido,c.key==='desayuno'?'—':x.despachadas,c.key==='desayuno'?'no se mide':x.pnr===null?'sin dato':x.pnr];})]));
+      a2.push(['TOTAL',...compraC.flatMap(x=>[x.pedido,x.c.key==='desayuno'?'—':x.despachadas,x.c.key==='desayuno'?'no se mide':x.pnr])]);
       const w2=XLSX.utils.aoa_to_sheet(a2);
       w2['!cols']=[{wch:12},...sel.flatMap(()=>[{wch:14},{wch:16},{wch:22}])];
-      // Encabezado en dos filas: el nombre de cada comida arriba de sus columnas
-      const grupo=(fijas,grupos,subs,finales)=>{
+      // Encabezado en dos filas: el nombre de cada comida arriba de sus columnas (cada comida con sus columnas)
+      const grupo=(fijas,grupos)=>{
         const f1=[...fijas],f2=fijas.map(()=>''),mg=[];
         fijas.forEach((_,i)=>mg.push({s:{r:0,c:i},e:{r:1,c:i}}));
-        [...grupos,...finales.map(x=>x.t)].forEach((g,gi)=>{const ss=gi<grupos.length?subs:finales[gi-grupos.length].subs;const c0_=f1.length;
-          f1.push(g,...ss.slice(1).map(()=>''));f2.push(...ss);if(ss.length>1)mg.push({s:{r:0,c:c0_},e:{r:0,c:c0_+ss.length-1}});});
+        grupos.forEach(g=>{const c0_=f1.length;f1.push(g.t,...g.subs.slice(1).map(()=>''));f2.push(...g.subs);if(g.subs.length>1)mg.push({s:{r:0,c:c0_},e:{r:0,c:c0_+g.subs.length-1}});});
         return{f1,f2,mg};
       };
       const desplazar=(mg,dr)=>mg.map(m=>({s:{r:m.s.r+dr,c:m.s.c},e:{r:m.e.r+dr,c:m.e.c}}));
+      const gruposC=sel.map(c=>({t:c.label,subs:CMD_CE_COLS[c.key].map(x=>CMD_CE_LBL[x])}));
+      const filaC=(porC)=>porC.flatMap((u,i)=>CMD_CE_COLS[sel[i].key].map(col=>col==='$'?r2(valCol(u,sel[i].key,col)):valCol(u,sel[i].key,col)));
+      const colsPlata=(base)=>{const out=[];let c=base;sel.forEach(s=>{CMD_CE_COLS[s.key].forEach(col=>{if(col==='$')out.push(c);c++;});});return{out,fin:c};};
       // 3) Por empresa
-      const sub=['Programadas','Retiradas','No retiradas','Pagadas y no ret. (asign.)','$ asignado'];
-      const g3=grupo(['Empresa','Personas'],sel.map(c=>c.label),sub,[{t:'TOTAL',subs:['Programadas','Retiradas','No retiradas','% retiro','Pagadas y no ret. (asign.)','$ asignado']}]);
+      const g3=grupo(['Empresa','Personas'],[...gruposC,...(hayPlataCols?[{t:'TOTAL',subs:['$ no despachado']}]:[])]);
       const a3=[...info,g3.f1,g3.f2];
-      porEmpresa.forEach(x=>a3.push([x.e,x.n,...x.porC.flatMap((u,i)=>[u.P,u.R,u.N,r1(u.asig),r2(u.asig*pr(sel[i].key))]),x.P,x.R,x.N,x.P?x.R/x.P:'',r1(x.asig),r2(x.plata)]));
-      a3.push(['TOTAL',filas.length,...porComida.flatMap((u,i)=>[u.P,u.R,u.N,r1(totAsigC[i]),r2(totAsigC[i]*pr(sel[i].key))]),total.P,total.R,total.N,total.P?total.R/total.P:'',r1(totAsig),r2(totAsigPlata)]);
+      porEmpresa.forEach(x=>a3.push([x.e,x.n,...filaC(x.porC),...(hayPlataCols?[r2(x.plata)]:[])]));
+      a3.push(['TOTAL',filas.length,...filaC(porComida),...(hayPlataCols?[r2(totPlata)]:[])]);
       a3.push([],[notaTxt]);
       const w3=XLSX.utils.aoa_to_sheet(a3);w3['!merges']=desplazar(g3.mg,info.length);
-      const d3=info.length+2,f3=d3+porEmpresa.length,nc=sel.length*5;
-      z(w3,d3,f3,sel.map((_,i)=>2+i*5+4).concat([2+nc+5]),M);z(w3,d3,f3,[2+nc+3],'0%');
-      w3['!cols']=[{wch:30},{wch:9},...sel.flatMap(()=>[{wch:12},{wch:10},{wch:12},{wch:14},{wch:14}]),{wch:12},{wch:10},{wch:12},{wch:9},{wch:14},{wch:15}];
+      const k3=colsPlata(2);z(w3,info.length+2,info.length+2+porEmpresa.length,[...k3.out,k3.fin],M);
+      w3['!cols']=[{wch:30},{wch:9},...sel.flatMap(c=>CMD_CE_COLS[c.key].map(col=>({wch:col==='$'?16:13}))),{wch:16}];
       // 4) Por persona
-      const g4=grupo(['Persona','DNI','Empresa'],sel.map(c=>c.label),['Programadas','Retiradas','No retiradas','Pagadas y no ret. (asign.)'],[{t:'TOTAL',subs:['Programadas','Retiradas','No retiradas','Sin pedir','Total entregadas','Pagadas y no ret. (asign.)','$ asignado']}]);
+      const g4=grupo(['Persona','DNI','Empresa'],[...gruposC,...(hayPlataCols?[{t:'TOTAL',subs:['$ no despachado']}]:[])]);
       const a4=[...info,g4.f1,g4.f2];
-      filas.forEach(x=>{const t=cuenta(x,keys);
-        a4.push([x.nom,x.dni,x.emp,...sel.flatMap(c=>{const u=cuenta(x,[c.key]);return[u.P,u.R,u.N,r2(asigC(x,c.key))];}),t.P,t.R,t.N,t.Fu,t.V,r2(asigP(x)),r2(plataP(x))]);});
+      filas.forEach(x=>{const porC=sel.map(c=>cuenta(x,[c.key]));a4.push([x.nom,x.dni,x.emp,...filaC(porC),...(hayPlataCols?[r2(plataL(porC))]:[])]);});
       a4.push([],[notaTxt]);
       const w4=XLSX.utils.aoa_to_sheet(a4);w4['!merges']=desplazar(g4.mg,info.length);
-      z(w4,info.length+2,info.length+1+filas.length,[3+sel.length*4+6],M);
-      w4['!cols']=[{wch:30},{wch:11},{wch:24},...sel.flatMap(()=>[{wch:12},{wch:10},{wch:12},{wch:14}]),{wch:12},{wch:10},{wch:12},{wch:9},{wch:14},{wch:14},{wch:15}];
+      const k4=colsPlata(3);z(w4,info.length+2,info.length+1+filas.length,[...k4.out,k4.fin],M);
+      w4['!cols']=[{wch:30},{wch:11},{wch:24},...sel.flatMap(c=>CMD_CE_COLS[c.key].map(col=>({wch:col==='$'?16:13}))),{wch:16}];
       const wb=XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb,w1,'Resumen');
       XLSX.utils.book_append_sheet(wb,w2,'Comprado por día');
@@ -5862,42 +5850,44 @@ function CmdConteoEmpresa(){
     const w=window.open('','_blank');
     if(!w){alert('El navegador bloqueó la ventana para imprimir. Permití las ventanas emergentes de esta página y probá de nuevo.');return;}
     const E=certEsc,N=(v,cl)=>'<td class="n'+(cl?' '+cl:'')+'">'+v+'</td>',P$=(n)=>E(fmt$(n));
-    const cel=(t)=>N(t.P)+N(t.R,'b')+N(t.N,t.N?'rd':'')+N(t.Fu)+N(t.Rep)+N(t.V)+N(cmdPct(t.R,t.P));
-    const cab='<th class="n">Programadas</th><th class="n">Retiradas</th><th class="n">No retiradas</th><th class="n">Sin pedir</th><th class="n">Repetidas</th><th class="n">Total entregadas</th><th class="n">% retiro</th>';
+    const celC=(u,k)=>{let t=celdaTxt(u,k);if(cmdCeConPlata(k)&&u.N>0)t+='<br><span class="rd">'+u.N+' no desp.'+(pr(k)?' · '+P$(plataC(u,k)):'')+'</span>';return N(t);};
     let h='<!doctype html><html><head><meta charset="utf-8"><title>Conteo de viandas '+E(titulo)+' '+cmdFmtDate(desde)+' al '+cmdFmtDate(hasta)+'</title><style>'
       +'body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px;font-size:12px}h1{font-size:18px;margin:0 0 4px}h2{font-size:13px;margin:18px 0 6px;page-break-after:avoid}'
       +'table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 7px;text-align:left;vertical-align:top}th{background:#eee}.n{text-align:right;white-space:nowrap}'
-      +'.tot td{font-weight:bold;background:#f2f2f2}.b{font-weight:bold}.rd{color:#b42318}.plata{font-weight:bold;color:#7a2e0e}.muted{color:#666;font-size:11px}.av{background:#fff7e0;border:1px solid #d9a400;padding:4px 8px;margin:6px 0;font-size:11px}tr{page-break-inside:avoid}'
+      +'.tot td{font-weight:bold;background:#f2f2f2}.b{font-weight:bold}.rd{color:#b42318;font-size:11px}.plata{font-weight:bold;color:#7a2e0e}.muted{color:#666;font-size:11px}.av{background:#fff7e0;border:1px solid #d9a400;padding:4px 8px;margin:6px 0;font-size:11px}tr{page-break-inside:avoid}'
       +'.dp{font-weight:normal;font-size:10px;color:#666}@media print{body{margin:10mm}}</style></head><body>';
     h+='<h1>Conteo de viandas — '+E(titulo)+'</h1>';
     h+='<div class="muted">Período: '+cmdFmtDate(desde)+' al '+cmdFmtDate(hasta)+' · Comidas: '+sel.map(c=>c.label).join(', ')+(q.trim()?' · Personas que coinciden con "'+E(q.trim())+'"':'')+' · '+filas.length+' persona'+(filas.length===1?'':'s')+' · Generado '+E(joFechaHora(Date.now()))+'</div>';
     if(hayPrecio)h+='<div class="muted" style="margin-top:3px">Precio unitario: '+sel.map(c=>E(c.label)+' '+(pr(c.key)?P$(pr(c.key)):'sin precio')).join(' · ')+'</div>';
-    h+='<h2>Lo comprado a Lagunas — toda la obra</h2><table><thead><tr><th>Comida</th><th class="n">Pedido</th><th class="n">Entregadas</th><th class="n">Facturado</th><th class="n">Pagadas y no retiradas</th>'+(hayPrecio?'<th class="n">Precio unit.</th><th class="n">$ pagado y no retirado</th>':'')+'<th>Aclaración</th></tr></thead><tbody>';
-    compraC.forEach(x=>{h+='<tr><td>'+E(x.c.label)+'</td>'+N(x.pedido)+N(x.entregadas)+N(x.facturado)+N(E(pnrTxt(x)),'b')+(hayPrecio?N(pr(x.c.key)?P$(pr(x.c.key)):'—')+N(P$(x.plata),'plata'):'')+'<td class="muted">'+E(pnrNota(x))+'</td></tr>';});
+    h+='<h2>Lo comprado a Lagunas — toda la obra</h2><table><thead><tr><th>Comida</th><th class="n">Pedido</th><th class="n">Despachadas</th><th class="n">Facturado</th><th class="n">Comprado de más</th>'+(hayPrecio?'<th class="n">Precio unit.</th><th class="n">$ comprado de más</th>':'')+'<th>Aclaración</th></tr></thead><tbody>';
+    compraC.forEach(x=>{h+='<tr><td>'+E(x.c.label)+'</td>'+N(x.pedido)+N(x.c.key==='desayuno'?'—':x.despachadas)+N(x.facturado)+N(E(pnrTxt(x)),'b')+(hayPrecio?N(pr(x.c.key)?P$(pr(x.c.key)):'—')+N(x.c.key==='desayuno'?'—':P$(x.plata),'plata'):'')+'<td class="muted">'+E(pnrNota(x))+'</td></tr>';});
     h+='<tr class="tot"><td>Total</td><td></td><td></td><td></td>'+N(compraPnr)+(hayPrecio?N('')+N(P$(compraPlata)):'')+'<td></td></tr></tbody></table>';
     avisosCompra.forEach(t=>{h+='<div class="av">⚠ '+E(t)+'</div>';});
-    h+='<h2>Según el Radar (programadas por persona)</h2><table><thead><tr><th>Comida</th>'+cab+'<th class="n">Pagadas y no ret. (asignadas)</th>'+(hayPrecio?'<th class="n">$ asignado</th>':'')+'</tr></thead><tbody>';
-    porComida.forEach((x,i)=>{h+='<tr><td>'+E(x.c.label)+'</td>'+cel(x)+N(cmdN1(totAsigC[i]),'b')+(hayPrecio?N(P$(totAsigC[i]*pr(x.c.key)),'plata'):'')+'</tr>';});
-    if(porComida.length>1)h+='<tr class="tot"><td>Total</td>'+cel(total)+N(cmdN1(totAsig))+(hayPrecio?N(P$(totAsigPlata)):'')+'</tr>';
+    h+='<h2>Según el Radar (programado contra despachado)</h2><table><thead><tr><th>Comida</th><th class="n">Programadas</th><th class="n">Despachadas</th><th class="n">No despachadas</th><th class="n">Sin programar</th><th class="n">Repetidas</th><th class="n">Total despachadas</th><th class="n">% despachado</th></tr></thead><tbody>';
+    porComida.forEach(x=>{h+='<tr><td>'+E(x.c.label)+'</td>'+N(x.P)+(x.c.key==='desayuno'?N('—')+N('—')+N('—')+N('—')+N('—')+N('—'):N(x.R,'b')+N(x.N,x.N?'rd':'')+N(x.Fu)+N(x.Rep)+N(x.V)+N(cmdPct(x.R,x.P)))+'</tr>';});
     h+='</tbody></table>';
     if(!una&&porEmpresa.length>1){
-      h+='<h2>Por empresa</h2><table><thead><tr><th>Empresa</th><th class="n">Personas</th>'+sel.map(c=>'<th class="n">'+E(c.label)+'<br><span class="dp">ret. / prog.</span></th>').join('')+'<th class="n">No retiradas</th><th class="n">% retiro</th><th class="n">Pagadas y no ret. (asignadas)</th>'+(hayPrecio?'<th class="n">$ asignado</th>':'')+'</tr></thead><tbody>';
-      porEmpresa.forEach(x=>{h+='<tr><td>'+E(x.e)+'</td>'+N(x.n)+x.porC.map(u=>N(u.P?'<b>'+u.R+'</b> / '+u.P:'—')).join('')+N(x.N,x.N?'rd':'')+N(cmdPct(x.R,x.P))+N(cmdN1(x.asig),'b')+(hayPrecio?N(P$(x.plata),'plata'):'')+'</tr>';});
-      h+='<tr class="tot"><td>Total</td>'+N(filas.length)+porComida.map(u=>N(u.R+' / '+u.P)).join('')+N(total.N)+N(cmdPct(total.R,total.P))+N(cmdN1(totAsig))+(hayPrecio?N(P$(totAsigPlata)):'')+'</tr>';
+      h+='<h2>Por empresa</h2><table><thead><tr><th>Empresa</th><th class="n">Personas</th>'+sel.map(c=>'<th class="n">'+E(c.label)+'<br><span class="dp">'+(c.key==='desayuno'?'programadas':'desp. / prog.')+'</span></th>').join('')+(hayPlataCols&&hayPrecio?'<th class="n">$ no despachado</th>':'')+'</tr></thead><tbody>';
+      porEmpresa.forEach(x=>{h+='<tr><td>'+E(x.e)+'</td>'+N(x.n)+x.porC.map((u,i)=>celC(u,sel[i].key)).join('')+(hayPlataCols&&hayPrecio?N(P$(x.plata),'plata'):'')+'</tr>';});
+      h+='<tr class="tot"><td>Total</td>'+N(filas.length)+porComida.map((u,i)=>celC(u,sel[i].key)).join('')+(hayPlataCols&&hayPrecio?N(P$(totPlata)):'')+'</tr>';
       h+='</tbody></table>';
     }
     if(conDetalle){
-      h+='<h2>Por persona</h2><table><thead><tr><th>Persona</th><th>DNI</th>'+(una?'':'<th>Empresa</th>')+sel.map(c=>'<th class="n">'+E(c.label)+'<br><span class="dp">ret. / prog.</span></th>').join('')+'<th class="n">Programadas</th><th class="n">Retiradas</th><th class="n">No ret.</th><th class="n">Sin pedir</th><th class="n">Total entreg.</th><th class="n">Pagadas y no ret. (asign.)</th>'+(hayPrecio?'<th class="n">$ asignado</th>':'')+'</tr></thead><tbody>';
-      filas.forEach(x=>{const t=cuenta(x,keys),porC=sel.map(c=>cuenta(x,[c.key]));
-        h+='<tr><td>'+E(x.nom)+'</td><td>'+E(x.dni)+'</td>'+(una?'':'<td>'+E(x.emp)+'</td>')+porC.map(u=>N(u.P||u.V?(u.R+' / '+u.P):'—')).join('')+N(t.P)+N(t.R,'b')+N(t.N,t.N?'rd':'')+N(t.Fu)+N(t.V)+N(cmdN1(asigP(x)))+(hayPrecio?N(P$(plataP(x)),'plata'):'')+'</tr>';});
+      h+='<h2>Por persona</h2><table><thead><tr><th>Persona</th><th>DNI</th>'+(una?'':'<th>Empresa</th>')+sel.map(c=>'<th class="n">'+E(c.label)+'<br><span class="dp">'+(c.key==='desayuno'?'programadas':'desp. / prog.')+'</span></th>').join('')+(hayPlataCols&&hayPrecio?'<th class="n">$ no despachado</th>':'')+'</tr></thead><tbody>';
+      filas.forEach(x=>{const porC=sel.map(c=>cuenta(x,[c.key]));
+        h+='<tr><td>'+E(x.nom)+'</td><td>'+E(x.dni)+'</td>'+(una?'':'<td>'+E(x.emp)+'</td>')+porC.map((u,i)=>celC(u,sel[i].key)).join('')+(hayPlataCols&&hayPrecio?N(P$(plataL(porC)),'plata'):'')+'</tr>';});
       h+='</tbody></table>';
     }
     h+='<div class="muted" style="margin-top:14px">'+E(notaTxt)+'</div>';
     h+='</body></html>';
     w.document.write(h);w.document.close();w.focus();setTimeout(()=>{try{w.print();}catch(e){}},400);
   };
-  const th=<><th className="n" title="Programadas en el Radar">Programadas</th><th className="n" title="Programadas que se retiraron">Retiradas</th><th className="n" title="Programadas que no se retiraron ese día">No retiradas</th><th className="n" title="Entregadas un día que no la tenía programada (agregados)">Sin pedir</th><th className="n" title="Más de una el mismo día">Repetidas</th><th className="n" title="Todas las viandas entregadas: retiradas + sin pedir + repetidas">Total entregadas</th><th className="n" title="Retiradas sobre programadas">% retiro</th></>;
-  const tds=(t)=><><td className="n">{t.P}</td><td className="n" style={{color:'var(--cmd-ok)',fontWeight:700}}>{t.R}</td><td className="n" style={{color:t.N?'var(--cmd-err)':'var(--tx3)'}}>{t.N}</td><td className="n" style={{color:t.Fu?'var(--cmd-info)':'var(--tx3)'}}>{t.Fu}</td><td className="n" style={{color:t.Rep?'var(--cmd-dieta)':'var(--tx3)'}}>{t.Rep}</td><td className="n" style={{color:'var(--cmd-pri)'}}>{t.V}</td><td className="n">{cmdPct(t.R,t.P)}</td></>;
+  // Celda de una comida en pantalla: desp. / prog. (desayuno: solo programadas) y abajo, si hay, no despachadas y $
+  const Celda=({u,k})=><td className="n" style={{color:k==='desayuno'||!u.P?'var(--tx2)':u.N?(u.R?'var(--cmd-dieta)':'var(--cmd-err)'):'var(--cmd-ok)'}}>
+    {k==='desayuno'?(u.P||'—'):(u.P||u.R?<><b>{u.R}</b> / {u.P}</>:'—')}
+    {cmdCeConPlata(k)&&u.N>0&&<div style={{fontSize:10,color:'var(--cmd-err)',whiteSpace:'nowrap'}}>{u.N} no desp.{pr(k)?' · '+fmt$(plataC(u,k)):''}</div>}
+  </td>;
+  const thC=(c)=><th key={c.key} className="n" title={c.key==='desayuno'?'Programadas (el desayuno no se escanea)':'Despachadas / programadas'}>{c.em} {c.short}<div style={{fontSize:9,fontWeight:400,opacity:.7,textTransform:'none'}}>{c.key==='desayuno'?'prog.':'desp. / prog.'}</div></th>;
   return <div className="cmd-rep">
     <h3>📊 Conteo por empresa <span style={{fontSize:10,color:'var(--tx3)',textTransform:'none',letterSpacing:0,fontWeight:400}}>· solo admin</span></h3>
     <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginBottom:8}}>
@@ -5913,7 +5903,7 @@ function CmdConteoEmpresa(){
       {CMD_COMIDAS.map(c=><button key={c.key} className={'cmd-fbtn'+(comidas.has(c.key)?' active':'')} onClick={()=>togCom(c.key)}>{c.em} {c.label}</button>)}
     </div>
     <div className="cmd-fbar" style={{marginBottom:8}}>
-      <span className="lbl" title="Para calcular el costo de lo pagado y no retirado. Queda guardado en este navegador.">💲 Precio unitario:</span>
+      <span className="lbl" title="Para calcular el costo de lo comprado de más y de lo no despachado. Queda guardado en este navegador.">💲 Precio unitario:</span>
       {CMD_COMIDAS.map(c=><label key={c.key} style={{display:'inline-flex',alignItems:'center',gap:4,fontSize:12,color:'var(--tx2)',marginRight:6}}>{c.em} {c.short} $
         <input className="fi" type="number" min="0" step="0.01" inputMode="decimal" style={{width:92,padding:'4px 7px',fontSize:12}} value={precios[c.key]==null?'':precios[c.key]} onChange={e=>setPrecio(c.key,e.target.value)}/></label>)}
     </div>
@@ -5928,7 +5918,7 @@ function CmdConteoEmpresa(){
       <input className="fi" style={{flex:1,minWidth:180}} placeholder="Filtrar personas por nombre o DNI..." value={q} onChange={e=>setQ(e.target.value)}/>
     </div>
     {!rangoOk&&<div className="cmd-aviso">Revisá las fechas: "desde" antes de "hasta", hasta hoy como máximo y no más de 2 meses.</div>}
-    {rangoOk&&hasta===hoy&&<div className="cmd-aviso">Incluye hoy, que está en curso: las comidas que todavía no se sirvieron figuran como no retiradas.</div>}
+    {rangoOk&&hasta===hoy&&<div className="cmd-aviso">Incluye hoy, que está en curso: las comidas que todavía no se sirvieron figuran como no despachadas.</div>}
     {cargando?<div style={{color:'var(--tx3)',fontSize:12,padding:8}}>Cargando…</div>
       :datos&&datos.err?<div className="cmd-aviso">No se pudieron leer los datos. Revisá la conexión.</div>
       :datos&&<>
@@ -5939,50 +5929,50 @@ function CmdConteoEmpresa(){
           <button className="cmd-btn" onClick={pdf} disabled={!filas.length}>📄 Descargar PDF</button>
           <button className="cmd-btn" onClick={excel} disabled={!filas.length}>📊 Descargar Excel</button>
         </div>
-        {/* Rev164: lo comprado a Lagunas (toda la obra) */}
-        <div style={{fontSize:12,color:'var(--tx2)',margin:'4px 0 6px'}}>🧾 <b>Lo comprado a Lagunas</b> · toda la obra · pedido = última foto del pedido + correcciones a mano</div>
+        {/* Lo comprado a Lagunas (toda la obra) */}
+        <div style={{fontSize:12,color:'var(--tx2)',margin:'4px 0 6px'}}>🧾 <b>Lo comprado a Lagunas</b> · toda la obra · pedido = foto del pedido semanal + correcciones a mano</div>
         <div className="cmd-tblw"><table>
-          <thead><tr><th>Comida</th><th className="n" title="Última foto del pedido + correcciones a mano + ajuste de almuerzo">Pedido</th><th className="n" title="Todas las viandas despachadas">Entregadas</th><th className="n" title="Lo que corresponde pagar según el certificado">Facturado</th><th className="n" title="Pedido − entregadas, día por día">Pagadas y no retiradas</th>{hayPrecio&&<><th className="n">Precio unit.</th><th className="n">$ pagado y no retirado</th></>}<th>Aclaración</th></tr></thead>
-          <tbody>{compraC.map(x=><tr key={x.c.key}><td>{x.c.em} {x.c.label}</td><td className="n">{x.pedido}</td><td className="n">{x.c.key==='desayuno'&&!x.entregadas?<span style={{color:'var(--tx3)'}}>—</span>:x.entregadas}</td><td className="n">{x.facturado}</td>
-            <td className="n" style={{fontWeight:700,color:x.pnr?'var(--cmd-err)':'var(--tx3)'}}>{pnrTxt(x)}</td>
-            {hayPrecio&&<><td className="n" style={{color:'var(--tx3)'}}>{pr(x.c.key)?fmt$(pr(x.c.key)):'—'}</td><td className="n" style={{fontWeight:700}}>{fmt$(x.plata)}</td></>}
+          <thead><tr><th>Comida</th><th className="n" title="Foto del pedido + correcciones a mano + ajuste de almuerzo">Pedido</th><th className="n" title="Todas las viandas despachadas con el QR">Despachadas</th><th className="n" title="Lo que corresponde pagar según el certificado">Facturado</th><th className="n" title="Pedido − despachado, día por día, de lo que se paga">Comprado de más</th>{hayPrecio&&<><th className="n">Precio unit.</th><th className="n">$ comprado de más</th></>}<th>Aclaración</th></tr></thead>
+          <tbody>{compraC.map(x=><tr key={x.c.key}><td>{x.c.em} {x.c.label}</td><td className="n">{x.pedido}</td><td className="n">{x.c.key==='desayuno'?<span style={{color:'var(--tx3)'}}>—</span>:x.despachadas}</td><td className="n">{x.facturado}</td>
+            <td className="n" style={{fontWeight:700,color:x.pnr&&x.c.key!=='desayuno'?'var(--cmd-err)':'var(--tx3)'}}>{pnrTxt(x)}</td>
+            {hayPrecio&&<><td className="n" style={{color:'var(--tx3)'}}>{pr(x.c.key)?fmt$(pr(x.c.key)):'—'}</td><td className="n" style={{fontWeight:700}}>{x.c.key==='desayuno'?<span style={{color:'var(--tx3)'}}>—</span>:fmt$(x.plata)}</td></>}
             <td style={{fontSize:11,color:'var(--tx3)'}}>{pnrNota(x)}</td></tr>)}
             <tr style={{fontWeight:700}}><td>Total</td><td></td><td></td><td></td><td className="n">{compraPnr}</td>{hayPrecio&&<><td></td><td className="n">{fmt$(compraPlata)}</td></>}<td></td></tr></tbody>
         </table></div>
         {avisosCompra.map((t,i)=><div key={i} className="cmd-aviso" style={{fontSize:12}}>⚠️ {t}</div>)}
-        {filas.length===0?<div style={{color:'var(--tx3)',fontSize:12,padding:8}}>Nadie con viandas programadas o retiradas con estos filtros.</div>:<>
-          <div style={{fontSize:12,color:'var(--tx2)',margin:'14px 0 6px'}}>📋 <b>Según el Radar</b> · programadas por persona{emps.size||q.trim()?' · con los filtros elegidos':''}</div>
+        {filas.length===0?<div style={{color:'var(--tx3)',fontSize:12,padding:8}}>Nadie con viandas programadas o despachadas con estos filtros.</div>:<>
+          <div style={{fontSize:12,color:'var(--tx2)',margin:'14px 0 6px'}}>📋 <b>Según el Radar</b> · programado contra despachado{emps.size||q.trim()?' · con los filtros elegidos':''}</div>
           <div className="cmd-tblw"><table>
-            <thead><tr><th>Comida</th>{th}<th className="n" title="Parte de lo pagado y no retirado que le toca a esta gente">Pagadas y no ret. (asign.)</th>{hayPrecio&&<th className="n">$ asignado</th>}</tr></thead>
-            <tbody>{porComida.map((x,i)=><tr key={x.c.key}><td>{x.c.em} {x.c.label}</td>{tds(x)}<td className="n" style={{fontWeight:700}}>{cmdN1(totAsigC[i])}</td>{hayPrecio&&<td className="n" style={{fontWeight:700}}>{fmt$(totAsigC[i]*pr(x.c.key))}</td>}</tr>)}
-              {porComida.length>1&&<tr style={{fontWeight:700}}><td>Total</td>{tds(total)}<td className="n">{cmdN1(totAsig)}</td>{hayPrecio&&<td className="n">{fmt$(totAsigPlata)}</td>}</tr>}</tbody>
+            <thead><tr><th>Comida</th><th className="n" title="Programadas en el Radar">Programadas</th><th className="n" title="Programadas que se despacharon">Despachadas</th><th className="n" title="Programadas que esa persona no retiró ese día">No despachadas</th><th className="n" title="Despachadas sin estar programadas (agregados)">Sin programar</th><th className="n" title="Más de una el mismo día">Repetidas</th><th className="n" title="Todas las despachadas">Total despachadas</th><th className="n" title="Despachadas sobre programadas">% despachado</th></tr></thead>
+            <tbody>{porComida.map(x=><tr key={x.c.key}><td>{x.c.em} {x.c.label}</td><td className="n">{x.P}</td>
+              {x.c.key==='desayuno'?<td className="n" colSpan={6} style={{color:'var(--tx3)',fontSize:11,textAlign:'left'}}>No se escanea: solo se cuentan las programadas</td>
+              :<><td className="n" style={{color:'var(--cmd-ok)',fontWeight:700}}>{x.R}</td><td className="n" style={{color:x.N?'var(--cmd-err)':'var(--tx3)'}}>{x.N}</td><td className="n" style={{color:x.Fu?'var(--cmd-info)':'var(--tx3)'}}>{x.Fu}</td><td className="n" style={{color:x.Rep?'var(--cmd-dieta)':'var(--tx3)'}}>{x.Rep}</td><td className="n" style={{color:'var(--cmd-pri)'}}>{x.V}</td><td className="n">{cmdPct(x.R,x.P)}</td></>}</tr>)}</tbody>
           </table></div>
           {!una&&porEmpresa.length>1&&<>
-            <div style={{fontSize:12,color:'var(--tx2)',margin:'12px 0 6px'}}>Por empresa{emps.size?'':' · tocá una para filtrarla'}</div>
+            <div style={{fontSize:12,color:'var(--tx2)',margin:'12px 0 6px'}}>Por empresa · cada comida dice <b>despachadas / programadas</b>; en almuerzo y cena, abajo, las no despachadas y su ${emps.size?'':' · tocá una empresa para filtrarla'}</div>
             <div className="cmd-tblw" style={{maxHeight:420,overflowY:'auto'}}><table>
-              <thead><tr><th>Empresa</th><th className="n">Personas</th>{sel.map(c=><th key={c.key} className="n" title="Retiradas / programadas en el Radar">{c.em} {c.short}<div style={{fontSize:9,fontWeight:400,opacity:.7,textTransform:'none'}}>ret. / prog.</div></th>)}<th className="n" title="Programadas que no se retiraron">No retiradas</th><th className="n">% retiro</th><th className="n" title="Parte de lo pagado y no retirado que le toca a la empresa">Pagadas y no ret. (asign.)</th>{hayPrecio&&<th className="n">$ asignado</th>}</tr></thead>
+              <thead><tr><th>Empresa</th><th className="n">Personas</th>{sel.map(thC)}{hayPlataCols&&hayPrecio&&<th className="n" title="No despachadas × precio (almuerzo y cena)">$ no despachado</th>}</tr></thead>
               <tbody>{porEmpresa.map(x=><tr key={x.e} style={{cursor:emps.size?'default':'pointer'}} onClick={emps.size?undefined:()=>togEmp(x.e)}><td>{x.e}</td><td className="n">{x.n}</td>
-                {x.porC.map((u,i)=><td key={i} className="n" style={{color:!u.P?'var(--tx3)':u.N?(u.R?'var(--cmd-dieta)':'var(--cmd-err)'):'var(--cmd-ok)'}}>{u.P?<><b>{u.R}</b> / {u.P}</>:'—'}</td>)}
-                <td className="n" style={{color:x.N?'var(--cmd-err)':'var(--tx3)'}}>{x.N}</td><td className="n">{cmdPct(x.R,x.P)}</td><td className="n" style={{fontWeight:700}}>{cmdN1(x.asig)}</td>{hayPrecio&&<td className="n" style={{fontWeight:700}}>{fmt$(x.plata)}</td>}</tr>)}
-                <tr style={{fontWeight:700}}><td>Total</td><td className="n">{filas.length}</td>{porComida.map((u,i)=><td key={i} className="n"><b>{u.R}</b> / {u.P}</td>)}<td className="n">{total.N}</td><td className="n">{cmdPct(total.R,total.P)}</td><td className="n">{cmdN1(totAsig)}</td>{hayPrecio&&<td className="n">{fmt$(totAsigPlata)}</td>}</tr></tbody>
+                {x.porC.map((u,i)=><Celda key={i} u={u} k={sel[i].key}/>)}{hayPlataCols&&hayPrecio&&<td className="n" style={{fontWeight:700}}>{fmt$(x.plata)}</td>}</tr>)}
+                <tr style={{fontWeight:700}}><td>Total</td><td className="n">{filas.length}</td>{porComida.map((u,i)=><Celda key={i} u={u} k={sel[i].key}/>)}{hayPlataCols&&hayPrecio&&<td className="n">{fmt$(totPlata)}</td>}</tr></tbody>
             </table></div>
           </>}
           {verPersonas&&<>
-            <div style={{fontSize:12,color:'var(--tx2)',margin:'12px 0 6px'}}>Por persona · cada comida dice <b>retiradas / programadas</b> · tocá una persona para ver los días</div>
+            <div style={{fontSize:12,color:'var(--tx2)',margin:'12px 0 6px'}}>Por persona · cada comida dice <b>despachadas / programadas</b> · tocá una persona para ver los días</div>
             <div className="cmd-tblw" style={{maxHeight:520,overflowY:'auto'}}><table>
-              <thead><tr><th>Persona</th>{!una&&<th>Empresa</th>}{sel.map(c=><th key={c.key} className="n">{c.em} {c.short}</th>)}<th className="n">Programadas</th><th className="n">Retiradas</th><th className="n">No ret.</th><th className="n">Sin pedir</th><th className="n">Total entreg.</th><th className="n" title="Parte de lo pagado y no retirado que le toca">Asign.</th></tr></thead>
-              <tbody>{filas.slice(0,500).map(x=>{const t=cuenta(x,keys),ab=abierto===x.k;return <React.Fragment key={x.k}>
+              <thead><tr><th>Persona</th>{!una&&<th>Empresa</th>}{sel.map(thC)}{hayPlataCols&&hayPrecio&&<th className="n">$ no despachado</th>}</tr></thead>
+              <tbody>{filas.slice(0,500).map(x=>{const ab=abierto===x.k,porC=sel.map(c=>cuenta(x,[c.key]));return <React.Fragment key={x.k}>
                 <tr style={{cursor:'pointer'}} onClick={()=>setAbierto(ab?null:x.k)}>
                   <td>{ab?'▾':'▸'} {x.nom}<div style={{fontSize:10,color:'var(--tx3)'}}>DNI {x.dni}</div></td>
                   {!una&&<td style={{fontSize:11,color:'var(--tx2)'}}>{x.emp}</td>}
-                  {sel.map(c=>{const u=cuenta(x,[c.key]);return <td key={c.key} className="n" style={{color:!u.P&&!u.V?'var(--tx3)':u.N?(u.R?'var(--cmd-dieta)':'var(--cmd-err)'):'var(--cmd-ok)'}}>{u.P||u.V?<><b>{u.R}</b>/{u.P}</>:'—'}</td>;})}
-                  <td className="n">{t.P}</td><td className="n" style={{color:'var(--cmd-ok)',fontWeight:700}}>{t.R}</td><td className="n" style={{color:t.N?'var(--cmd-err)':'var(--tx3)'}}>{t.N}</td><td className="n" style={{color:t.Fu?'var(--cmd-info)':'var(--tx3)'}}>{t.Fu}</td><td className="n" style={{color:'var(--cmd-pri)'}}>{t.V}</td><td className="n">{cmdN1(asigP(x))}</td>
+                  {porC.map((u,i)=><Celda key={i} u={u} k={sel[i].key}/>)}
+                  {hayPlataCols&&hayPrecio&&<td className="n">{fmt$(plataL(porC))}</td>}
                 </tr>
-                {ab&&<tr><td colSpan={sel.length+8} style={{background:'var(--bg)'}}>
+                {ab&&<tr><td colSpan={sel.length+3} style={{background:'var(--bg)'}}>
                   {Object.keys(x.dias).sort().filter(d=>sel.some(c=>x.dias[d][c.key])).map(d=><div key={d} style={{display:'flex',gap:10,fontSize:11,padding:'2px 0'}}>
                     <span style={{width:80,color:'var(--tx2)',fontFamily:'var(--fm)'}}>{joDiaLbl(d)}</span>
-                    <span>{sel.filter(c=>x.dias[d][c.key]).map(c=>{const e=x.dias[d][c.key];const col=e.p?(e.n?'var(--cmd-ok)':'var(--cmd-err)'):'var(--cmd-info)';
-                      return <span key={c.key} style={{marginRight:12,color:col}} title={e.p?(e.n?'Programada y retirada':'Programada y no retirada'):'Retirada sin estar programada'}>{e.p?(e.n?'✓':'✗'):'+'} {c.short}{e.n>1?` ×${e.n}`:''}</span>;})}</span>
+                    <span>{sel.filter(c=>x.dias[d][c.key]).map(c=>{const e=x.dias[d][c.key];const col=c.key==='desayuno'?'var(--tx2)':e.p?(e.n?'var(--cmd-ok)':'var(--cmd-err)'):'var(--cmd-info)';
+                      return <span key={c.key} style={{marginRight:12,color:col}} title={c.key==='desayuno'?'Programado (no se escanea)':e.p?(e.n?'Programada y despachada':'Programada y no despachada'):'Despachada sin estar programada'}>{c.key==='desayuno'?'·':e.p?(e.n?'✓':'✗'):'+'} {c.short}{e.n>1?` ×${e.n}`:''}</span>;})}</span>
                   </div>)}
                 </td></tr>}
               </React.Fragment>;})}</tbody>
