@@ -630,7 +630,7 @@ button.jo-fp:hover{filter:brightness(1.3)}
 const{useState,useEffect,useRef,useCallback,useMemo}=React;
 // Etiqueta de versión — chip visible en topbar / login / vista pública para saber qué código está corriendo.
 // Actualizar en cada revisión nueva. Si cambia y en tablet/celu no lo ves, hay que borrar caché o abrir en incógnito.
-const APP_REV="Rev166";
+const APP_REV="Rev167";
 // Rev143: número de versión que se muestra al lado de CONTROLOBRA: AAMM.revisión.DD con la fecha de la revisión
 // (ej. 2611.143.14 = revisión 143 del 14/11/2026). En cada revisión nueva se actualizan APP_REV y APP_FECHA.
 const APP_FECHA="2026-12-07";
@@ -2221,10 +2221,11 @@ function VehiculoDetalleModal({vehiculo,proyectoId,onClose}){
 
   useEffect(()=>{
     const load=async()=>{
-      // Ubicación actual basada en netos P2/P3
+      // Ubicación actual: chalet / camino por P2-P3 del día. Rev167: si no está en la montaña, se mira su última pasada
+      // por cualquier puesto: si no fue una salida por P1, está en el predio (antes figuraba "Fuera de la obra" aunque
+      // hubiera entrado por P1). Mismo criterio que con las personas.
       const pos=await posMontanaCache();
       const p=pos.vehiculo[vehiculo.id];
-      setUbicacion(p==="chalet"?"chalet":p==="camino"?"camino":"fuera");
 
       // Últimas 30 sesiones del vehículo
       const{data:ses}=await db.sel("sesiones_acceso",{
@@ -2245,14 +2246,16 @@ function VehiculoDetalleModal({vehiculo,proyectoId,onClose}){
         }
       }
       setHistorial((ses||[]).map(s=>({...s,regs:regsBySes[s.id]||[],personasMap})));
+      const ult=ses&&ses[0];
+      setUbicacion(p==="chalet"?"chalet":p==="camino"?"camino":ult&&!(ult.puesto==="Puesto 1"&&ult.direccion==="salida")?"predio":"fuera");
       setLoading(false);
     };
     load();
   },[vehiculo.id]);
 
-  const ubColor=ubicacion==="chalet"?"#A78BFA":ubicacion==="camino"?"#60A5FA":"var(--tx2)";
-  const ubLabel=ubicacion==="chalet"?"En Chalet":ubicacion==="camino"?"En Camino (P2 → P3)":"Fuera de la obra";
-  const ubIcon=ubicacion==="chalet"?"🏔️":ubicacion==="camino"?"🚗":"—";
+  const ubColor=ubicacion==="chalet"?"#A78BFA":ubicacion==="camino"?"#60A5FA":ubicacion==="predio"?"#F59E0B":"var(--tx2)";
+  const ubLabel=ubicacion==="chalet"?"En Chalet":ubicacion==="camino"?"En Camino (P2 → P3)":ubicacion==="predio"?"En predio (campamento o caminos)":"Fuera de la obra";
+  const ubIcon=ubicacion==="chalet"?"🏔️":ubicacion==="camino"?"🚗":ubicacion==="predio"?"🏕️":"—";
 
   return <div className="mo"><div className="md">
     <div className="mh">
