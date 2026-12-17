@@ -630,30 +630,46 @@ button.jo-fp:hover{filter:brightness(1.3)}
 const{useState,useEffect,useRef,useCallback,useMemo}=React;
 // Etiqueta de versión — chip visible en topbar / login / vista pública para saber qué código está corriendo.
 // Actualizar en cada revisión nueva. Si cambia y en tablet/celu no lo ves, hay que borrar caché o abrir en incógnito.
-const APP_REV="Rev167";
+const APP_REV="Rev169";
 // Rev143: número de versión que se muestra al lado de CONTROLOBRA: AAMM.revisión.DD con la fecha de la revisión
 // (ej. 2611.143.14 = revisión 143 del 14/11/2026). En cada revisión nueva se actualizan APP_REV y APP_FECHA.
-const APP_FECHA="2026-12-07";
+const APP_FECHA="2026-12-17";
 const APP_VER=APP_FECHA.slice(2,4)+APP_FECHA.slice(5,7)+"."+APP_REV.replace(/\D/g,"")+"."+APP_FECHA.slice(8,10);
 const SB_URL="https://fuqemgiaspxkvfktsjmo.supabase.co";
 const SB_KEY="sb_publishable_HjbSY_QNP7X4SY83tbXM5g_b5ls7tjZ";
-let _tok=null,_uid=null;
-const setSes=(t,u,email,pw)=>{_tok=t;_uid=u;try{localStorage.setItem("sb",JSON.stringify({t,u,email,pw,ts:Date.now()}));}catch(e){}};
-const clearSes=()=>{_tok=null;_uid=null;try{localStorage.removeItem("sb");}catch(e){}};
-const restoreSes=()=>{try{const s=localStorage.getItem("sb");if(s){const{t,u}=JSON.parse(s);_tok=t;_uid=u;return u;}}catch(e){}return null;};
-// Refresca el token si está cerca de vencer o si da error 401
-const refreshToken=async()=>{
-  try{
-    const s=localStorage.getItem("sb");
-    if(!s)return false;
-    const{email,pw}=JSON.parse(s);
-    if(!email||!pw)return false;
-    const r=await fetch(`${SB_URL}/auth/v1/token?grant_type=password`,{method:"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({email,password:pw})});
-    if(!r.ok)return false;
-    const d=await r.json();
-    setSes(d.access_token,d.user.id,email,pw);
-    return true;
-  }catch(e){return false;}
+// Rev169: la sesión se renueva con el "refresh token" de Supabase. Antes se guardaba la contraseña en el navegador y,
+// cada vez que vencía el token (1 hora), CADA consulta que daba 401 volvía a iniciar sesión con la contraseña: ~167.000
+// inicios de sesión que llenaban las tablas internas de Supabase y gastaban el presupuesto de disco (aviso del 17/12).
+// Ahora: se guarda el refresh token (no la contraseña), se renueva una sola vez aunque fallen varias consultas juntas, y
+// unos minutos antes de que venza. Las sesiones viejas que tenían la contraseña guardada la usan una última vez y la borran.
+let _tok=null,_uid=null,_exp=0;
+const leerSes=()=>{try{const s=localStorage.getItem("sb");return s?JSON.parse(s):null;}catch(e){return null;}};
+const setSes=(t,u,email,r,exp)=>{_tok=t;_uid=u;_exp=exp||0;try{localStorage.setItem("sb",JSON.stringify({t,u,email,r:r||null,exp:exp||0,ts:Date.now()}));}catch(e){}};
+const setSesDe=(d,email)=>setSes(d.access_token,d.user&&d.user.id,email,d.refresh_token,d.expires_at?d.expires_at*1000:Date.now()+((d.expires_in||3600)*1000));
+const clearSes=()=>{_tok=null;_uid=null;_exp=0;try{localStorage.removeItem("sb");}catch(e){}};
+const restoreSes=()=>{const s=leerSes();if(s&&s.t){_tok=s.t;_uid=s.u;_exp=s.exp||0;if(s.pw&&!s.r)setTimeout(()=>{refreshToken();},0);return s.u;}return null;};
+let _refrescando=null,_sesVencidaAvisada=false;
+const sesionVencida=()=>{ // la sesión ya no se puede renovar: hay que volver a iniciar sesión
+  if(_sesVencidaAvisada)return;_sesVencidaAvisada=true;clearSes();
+  setTimeout(()=>{alert("Tu sesión venció. Volvé a iniciar sesión.");location.reload();},0);
+};
+const refreshToken=()=>{
+  if(_refrescando)return _refrescando; // una sola renovación a la vez
+  _refrescando=(async()=>{
+    try{
+      const s=leerSes();if(!s)return false;
+      let r;
+      if(s.r)r=await fetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`,{method:"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:s.r})});
+      else if(s.email&&s.pw)r=await fetch(`${SB_URL}/auth/v1/token?grant_type=password`,{method:"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({email:s.email,password:s.pw})});
+      else return false;
+      if(!r.ok){if(r.status===400||r.status===401||r.status===403)sesionVencida();return false;}
+      const d=await r.json();
+      setSesDe(d,s.email); // ya no guarda la contraseña
+      return true;
+    }catch(e){return false;}
+  })();
+  _refrescando.finally(()=>{_refrescando=null;});
+  return _refrescando;
 };
 
 // ─── CONEXIÓN ─────────────────────────────────────────────────────────────────
@@ -665,9 +681,9 @@ const authApi={
   signIn:async(email,pw)=>{
     const r=await fetch(`${SB_URL}/auth/v1/token?grant_type=password`,{method:"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({email,password:pw})});
     const d=await r.json();if(!r.ok)return{error:d.error_description||"Email o contrasena incorrectos"};
-    setSes(d.access_token,d.user.id,email,pw);return{userId:d.user.id};
+    setSesDe(d,email);return{userId:d.user.id}; // Rev169: guarda el refresh token, no la contraseña
   },
-  signOut:async()=>{await fetch(`${SB_URL}/auth/v1/logout`,{method:"POST",headers:{"apikey":SB_KEY,"Authorization":`Bearer ${_tok}`}});clearSes();}
+  signOut:async()=>{try{await fetch(`${SB_URL}/auth/v1/logout?scope=local`,{method:"POST",headers:{"apikey":SB_KEY,"Authorization":`Bearer ${_tok}`}});}catch(e){}clearSes();}
 };
 // Rev140: modo "Ver como" del admin: la app se ve como otro rol, pero no se guarda nada (solo lectura).
 let SIM_ACTIVO=false,_simAvisoAt=0;
@@ -677,6 +693,7 @@ const dbq=async(path,opts={},_retry=false)=>{
     return{data:{message:'Modo "Ver como": no se guardan cambios'},ok:false};
   }
   try{
+    if(!_retry&&_tok&&_exp&&Date.now()>_exp-120000)await refreshToken(); // Rev169: renovar antes de que venza
     const r=await fetch(`${SB_URL}/rest/v1/${path}`,{headers:H(opts.h||{}),...opts});
     if(r.status===401&&!_retry){
       // Token vencido: refrescar y reintentar
@@ -1365,7 +1382,7 @@ const cadaVisible=(fn,ms)=>{
 let UF_RPC=true;
 const ultimasFichadas=()=>memo("uf",8000,async()=>{
   if(UF_RPC&&!SIM_ACTIVO){
-    const seg=UF_FRESCO?0:10;UF_FRESCO=false;
+    const seg=UF_FRESCO?15:60;UF_FRESCO=false; // Rev169: antes 0 / 10 s (aviso de disco de Supabase del 17/12)
     const r=await db.rpc("ultimas_fichadas",{p_desde:OPERATIVA_DESDE,p_max_seg:seg});
     if(r.ok&&Array.isArray(r.data))return r.data;
     const c=r.data&&r.data.code;
@@ -9627,11 +9644,22 @@ function Login({onLogin}){
       setErr("Sin conexión a internet. La app necesita conexión para funcionar — registrá las fichadas en la hoja alternativa hasta que vuelva.");
       setLoading(false);return;
     }
-    const r=await authApi.signIn(email,pw);
-    if(r.error){setErr(r.error);setLoading(false);return;}
-    const{data}=await db.sel("usuarios",{f:[["id","eq",r.userId]],lim:1});
-    if(!data||!data[0]){setErr("Usuario sin perfil. Contacta al administrador.");await authApi.signOut();setLoading(false);return;}
-    onLogin(data[0]);setLoading(false);
+    // Rev168: si el servidor no responde, antes se quedaba "Ingresando..." para siempre (caso del 15/12: celular y tablet del
+    // P3 con mala conexión / ahorro de batería). Ahora corta a los 20 s y explica qué revisar. Y si falla la conexión al leer el
+    // perfil, ya no dice "Usuario sin perfil" (que confundía) sino que es un problema de conexión.
+    const MSG_RED="No se pudo conectar con el servidor desde este dispositivo. Suele ser la conexión: probá con datos móviles u otro wifi, y fijate que no esté activado el ahorro de batería o de datos (con el celular enchufado suele andar).";
+    const conTiempo=(pr)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),20000))]);
+    try{
+      const r=await conTiempo(authApi.signIn(email,pw));
+      if(r.error){setErr(r.error);setLoading(false);return;}
+      const{data}=await conTiempo(db.sel("usuarios",{f:[["id","eq",r.userId]],lim:1}));
+      if(data===null){setErr(MSG_RED);setLoading(false);return;}
+      if(!data[0]){setErr("Usuario sin perfil. Contacta al administrador.");await authApi.signOut();setLoading(false);return;}
+      onLogin(data[0]);setLoading(false);
+    }catch(e){
+      setErr(e&&e.message==="timeout"?"El servidor no respondió en 20 segundos. "+MSG_RED:MSG_RED);
+      setLoading(false);
+    }
   };
   return <div className="lwrap"><div className="lcard">
     <div className="llogo">CONTROL<span>OBRA</span> <span style={{fontSize:11,fontFamily:"var(--fm)",color:"var(--tx3)",marginLeft:6,fontWeight:400,letterSpacing:.3,verticalAlign:"middle"}}>{APP_VER}</span></div>
