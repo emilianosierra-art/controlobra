@@ -630,10 +630,10 @@ button.jo-fp:hover{filter:brightness(1.3)}
 const{useState,useEffect,useRef,useCallback,useMemo}=React;
 // Etiqueta de versión — chip visible en topbar / login / vista pública para saber qué código está corriendo.
 // Actualizar en cada revisión nueva. Si cambia y en tablet/celu no lo ves, hay que borrar caché o abrir en incógnito.
-const APP_REV="Rev169";
+const APP_REV="Rev170";
 // Rev143: número de versión que se muestra al lado de CONTROLOBRA: AAMM.revisión.DD con la fecha de la revisión
 // (ej. 2611.143.14 = revisión 143 del 14/11/2026). En cada revisión nueva se actualizan APP_REV y APP_FECHA.
-const APP_FECHA="2026-12-17";
+const APP_FECHA="2026-12-21";
 const APP_VER=APP_FECHA.slice(2,4)+APP_FECHA.slice(5,7)+"."+APP_REV.replace(/\D/g,"")+"."+APP_FECHA.slice(8,10);
 const SB_URL="https://fuqemgiaspxkvfktsjmo.supabase.co";
 const SB_KEY="sb_publishable_HjbSY_QNP7X4SY83tbXM5g_b5ls7tjZ";
@@ -917,17 +917,84 @@ let CP_FORZADO=null,CP_VER=0;
 const CP_SUBS=new Set();
 const cpForzadoActivo=()=>!!CP_FORZADO&&(!CP_FORZADO.hasta||today()<=CP_FORZADO.hasta);
 const cargarCpForzado=async()=>{
-  const{data}=await db.sel("app_config",{f:[["clave","eq","cp_forzado"]],lim:1});
+  // Rev170: en la misma consulta se trae la clave "puestos_garitero" (puestos sin garitero / puesto fantasma)
+  const{data}=await db.sel("app_config",{inFilter:["clave",["cp_forzado","puestos_garitero"]]});
   if(data===null)return;
-  let v=null;try{v=data[0]&&data[0].valor?JSON.parse(data[0].valor):null;}catch(e){v=null;}
+  const val=(k)=>{const r=data.find(x=>x.clave===k);if(!r||!r.valor)return null;try{return typeof r.valor==="string"?JSON.parse(r.valor):r.valor;}catch(e){return null;}};
+  const v=val("cp_forzado");
   const nuevo=v&&v.activo?v:null;
-  if(JSON.stringify(nuevo)!==JSON.stringify(CP_FORZADO)){CP_FORZADO=nuevo;CP_VER++;CP_SUBS.forEach(f=>{try{f(CP_VER);}catch(e){}});}
+  const pg=val("puestos_garitero");
+  if(JSON.stringify(nuevo)!==JSON.stringify(CP_FORZADO)||JSON.stringify(pg)!==JSON.stringify(PG_CFG)){CP_FORZADO=nuevo;PG_CFG=pg;CP_VER++;CP_SUBS.forEach(f=>{try{f(CP_VER);}catch(e){}});}
 };
 const guardarCpForzado=async(v,userId)=>{
   const{ok}=await db.ins("app_config",{clave:"cp_forzado",valor:JSON.stringify(v),actualizado_por:userId,actualizado_at:new Date().toISOString()},true,"clave");
   if(ok)await cargarCpForzado();
   return ok;
 };
+// ─── Rev170: puestos sin garitero (fiestas 25/12 y 01/01) ──────────────────────────────────────────────
+// Un admin marca desde Puestos → "Puestos sin garitero" (se guarda en obra.app_config, clave "puestos_garitero"):
+//  · Puesto 1 "sin garitero": solo avisa (arriba, a todos) y, cuando vuelve el garitero, el aviso de "ya figuran adentro"
+//    no tiene en cuenta lo fichado antes. Quien entró sin fichar figura adentro apenas fiche en otro puesto (ya era así).
+//  · Puesto 2 o 3 "fantasma": cada pasada por el otro puesto de la montaña se copia sola en el fantasma (lo hace la base,
+//    obra.fantasma_espejo, SQL Rev170). P3 fantasma: subida por P2 14:00 → P3 14:20; bajada por P2 19:00 → P3 18:40.
+//    P2 fantasma: al revés. Las subidas quedan esperando su hora (obra.fantasma_procesar, la llaman los equipos abiertos).
+// Formato: {"Puesto 3":{modo:"fantasma",min:20,desde,por}, "Puesto 1":{modo:"sin",desde,por}, hist:[{puesto,modo,min,desde,hasta,por}]}
+let PG_CFG=null;
+const pgModo=(p)=>(PG_CFG&&PG_CFG[p]&&PG_CFG[p].modo)||"normal";
+const pgMin=(p)=>Math.max(1,Math.min(180,parseInt(PG_CFG&&PG_CFG[p]&&PG_CFG[p].min,10)||20));
+const pgHayFantasma=()=>pgModo("Puesto 2")==="fantasma"||pgModo("Puesto 3")==="fantasma";
+// Hasta 3 h después de apagar el fantasma todavía puede haber copias esperando su hora
+const pgFantasmaReciente=()=>pgHayFantasma()||((PG_CFG&&PG_CFG.hist)||[]).some(h=>h.modo==="fantasma"&&h.hasta&&Date.now()-new Date(h.hasta).getTime()<3*3600e3);
+const pgVentanasFantasma=()=>{const v=((PG_CFG&&PG_CFG.hist)||[]).filter(h=>h.modo==="fantasma");["Puesto 2","Puesto 3"].forEach(p=>{if(pgModo(p)==="fantasma")v.push({desde:PG_CFG[p].desde,hasta:null});});return v;};
+const pgFantasmaEnFecha=(f)=>pgVentanasFantasma().some(w=>!f||((w.desde||"").slice(0,10)<=cmdAddDays(f,1)&&(!w.hasta||w.hasta.slice(0,10)>=cmdAddDays(f,-1))));
+// Para "ya figuran adentro": si el puesto estuvo sin garitero hoy, solo cuenta lo fichado desde que volvió el garitero
+const pgCorte=(p)=>{
+  let t=0;
+  if(pgModo(p)==="sin"&&PG_CFG[p].desde)t=new Date(PG_CFG[p].desde).getTime();
+  ((PG_CFG&&PG_CFG.hist)||[]).forEach(h=>{if(h.puesto===p&&h.modo==="sin"&&h.hasta){const x=new Date(h.hasta).getTime();if(x>t)t=x;}});
+  return t>new Date(today()+"T00:00:00").getTime()?new Date(t).toISOString():null;
+};
+const guardarPgCfg=async(v,userId)=>{
+  const{ok}=await db.ins("app_config",{clave:"puestos_garitero",valor:JSON.stringify(v),actualizado_por:userId,actualizado_at:new Date().toISOString()},true,"clave");
+  if(ok)await cargarCpForzado();
+  return ok;
+};
+const pgCambiar=async(puesto,modo,min,user)=>{
+  await cargarCpForzado(); // lo último que haya guardado otro admin
+  const c=JSON.parse(JSON.stringify(PG_CFG||{}));
+  const ahora=new Date().toISOString(),por=user.nombre||user.email||"";
+  const ant=c[puesto]&&c[puesto].modo&&c[puesto].modo!=="normal"?c[puesto]:null;
+  const hist=(c.hist||[]).slice(-30);
+  if(ant)hist.push({puesto,modo:ant.modo,min:ant.min||null,desde:ant.desde,hasta:ahora,por:ant.por||""});
+  if(modo==="normal")delete c[puesto];else c[puesto]={modo,...(modo==="fantasma"?{min}:{}),desde:ahora,por};
+  c.hist=hist;
+  return guardarPgCfg(c,user.id);
+};
+const pgHora=(hh,mm,delta)=>new Date(2000,0,1,hh,mm+delta).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false});
+const pgEjemplo=(p,min)=>p==="Puesto 3"
+  ?`Ej.: sube por P2 a las 14:00 → queda la subida por P3 a las ${pgHora(14,0,min)}. Baja por P2 a las 19:00 → queda la bajada por P3 a las ${pgHora(19,0,-min)}.`
+  :`Ej.: sube por P3 a las 14:20 → queda la subida por P2 a las ${pgHora(14,20,-min)}. Baja por P3 a las 18:40 → queda la bajada por P2 a las ${pgHora(18,40,min)}.`;
+const pgTexto=(p)=>{
+  const c=PG_CFG&&PG_CFG[p],m=pgModo(p),desde=c&&c.desde?" desde el "+fmtTs(c.desde):"";
+  if(m==="sin")return <><b>{p.toUpperCase()} SIN GARITERO</b>{desde}: quien entre o salga por ahí no queda registrado. Quien entró sin fichar figura adentro apenas fiche en otro puesto.</>;
+  if(m==="fantasma"){const o=p==="Puesto 3"?"Puesto 2":"Puesto 3",mn=pgMin(p);
+    return <><b>{p.toUpperCase()} FANTASMA</b>{desde}: cada pasada por {o} se registra sola en {p} ({p==="Puesto 3"?`la subida ${mn} min después, la bajada ${mn} min antes`:`la subida ${mn} min antes, la bajada ${mn} min después`}).</>;}
+  return null;
+};
+// Después de cada pasada por P2/P3 la base la copia en el otro puesto si ese está en modo fantasma (si no, no hace nada).
+// Se llama siempre (no solo si este equipo ya sabe que hay fantasma) para no perder pasadas si la config cambió hace poco.
+let FANT_RPC=true;
+const fantasmaEspejo=(tipo,id,puesto)=>{
+  if(!FANT_RPC||SIM_ACTIVO||!id||(puesto!=="Puesto 2"&&puesto!=="Puesto 3"))return;
+  const intento=(n)=>db.rpc("fantasma_espejo",{p_tipo:tipo,p_id:id}).then(r=>{
+    if(r.ok){if(r.data==="registrada"||r.data==="ida y vuelta")olvidarConteos();return;}
+    const c=r.data&&r.data.code;
+    if(c==="PGRST202"||c==="42883"){FANT_RPC=false;return;} // todavía no se corrió el SQL de la Rev170
+    if(n<3)setTimeout(()=>intento(n+1),5000*n);
+  }).catch(()=>{if(n<3)setTimeout(()=>intento(n+1),5000*n);});
+  intento(1);
+};
+
 const getCpIngresoStatusFromRadar=(dni,radarMap)=>{
   if(cpForzadoActivo())return"ok";
   if(!radarMap)return null;
@@ -1288,11 +1355,11 @@ function ChaletMini({proyectoId,user}){
 // ─── CHALET COUNTER ───────────────────────────────────────────────────────────
 // helper: calcula neto de personas en un puesto dado datos de sesiones+manuales+regs
 // calcNet: neto de personas por puesto (clave = persona_id o dni_raw)
-const calcNet=async(puesto)=>{
-  const todayStr=today();
+const calcNet=async(puesto,desde)=>{
+  const todayStr=today();const D=desde||todayStr+"T00:00:00"; // Rev170: desde = cuando volvió el garitero
   const[{data:ses},{data:man}]=await Promise.all([
-    db.sel("sesiones_acceso",{f:[["puesto","eq",puesto],["cerrada_at","gte",todayStr+"T00:00:00"]],ord:"cerrada_at.asc"}),
-    db.sel("movimientos_manuales",{f:[["puesto","eq",puesto],["created_at","gte",todayStr+"T00:00:00"]],ord:"created_at.asc"}),
+    db.sel("sesiones_acceso",{f:[["puesto","eq",puesto],["cerrada_at","gte",D]],ord:"cerrada_at.asc"}),
+    db.sel("movimientos_manuales",{f:[["puesto","eq",puesto],["created_at","gte",D]],ord:"created_at.asc"}),
   ]);
   const sesIds=(ses||[]).map(s=>s.id);
   let regPersonas=[];
@@ -1324,11 +1391,11 @@ const calcNet=async(puesto)=>{
 };
 
 // calcNetVehiculos: neto de vehiculos por puesto (clave = vehiculo_id)
-const calcNetVehiculos=async(puesto)=>{
+const calcNetVehiculos=async(puesto,desde)=>{
   const todayStr=today();
   const{data:ses}=await db.sel("sesiones_acceso",{
     cols:"vehiculo_id,direccion,cerrada_at,vehiculo_razon",
-    f:[["puesto","eq",puesto],["cerrada_at","gte",todayStr+"T00:00:00"]],
+    f:[["puesto","eq",puesto],["cerrada_at","gte",desde||todayStr+"T00:00:00"]],
     ord:"cerrada_at.asc"
   });
   const netMap={};
@@ -1775,6 +1842,7 @@ function MovimientoManual({user,proyectoId,onClose,onSaved}){
     const rawTyped=search.trim().toUpperCase();
     const{ok,data}=await db.ins("movimientos_manuales",{proyecto_id:proyectoId,puesto:user.puesto_nombre,operador_id:user.id,persona_id:persona?persona.id:null,dni_raw:persona?persona.dni:(rawTyped||null),nombre_raw:persona?`${persona.nombre} ${persona.apellido}`:(rawTyped?("No registrado: "+rawTyped):null),direccion:dir});
     if(!ok){alert("No se pudo guardar el movimiento.\n\nDetalle: "+JSON.stringify(data));setSaving(false);return;}
+    fantasmaEspejo("manual",data&&data[0]&&data[0].id,user.puesto_nombre); // Rev170
     // Baja caminando por P2/P3 antes de las 13 y estaba anotado para almorzar en el chalet: mismo aviso que con vehículo
     if(persona&&dir==="salida"&&!isP1)await sacarDeAlmuerzoChalet([persona],user);
     setSaving(false);onSaved&&onSaved();onClose();
@@ -2354,14 +2422,16 @@ function RegistroManualAcceso({persona,user,proyectoId,onClose,onSaved}){
           sesion_id:ses[0].id,persona_id:persona.id,
           dni_raw:persona.dni,resultado:"aprobado",orden_escaneo:1,
         }]);
+        fantasmaEspejo("sesion",ses[0].id,user.puesto_nombre); // Rev170
       }
     } else {
       // Registrar como movimiento manual
-      await db.ins("movimientos_manuales",{
+      const{data:mm}=await db.ins("movimientos_manuales",{
         proyecto_id:proyectoId,puesto:user.puesto_nombre,operador_id:user.id,
         persona_id:persona.id,dni_raw:persona.dni,
         nombre_raw:`${persona.nombre} ${persona.apellido}`,direccion:dir,
       });
+      fantasmaEspejo("manual",mm&&mm[0]&&mm[0].id,user.puesto_nombre); // Rev170
     }
     setSaving(false);onSaved&&onSaved();onClose();
   };
@@ -3751,11 +3821,20 @@ const bjCargar=async()=>{
   return{pers,up,choferes,todos:vehs,susp:new Set((habs||[]).map(h=>h.vehiculo_id)),bajP:bajK.size,bajV,at:new Date(),manualOk:man.data!==null};
 };
 // Vehículos cuya última pasada por Puesto 1 (últimos 30 días) fue una entrada y que no están en la montaña: están en el campamento.
+// Rev170: si después de su última pasada por P1 pasó por P2 o P3, está adentro aunque esa pasada por P1 haya sido una
+// salida (ej.: entró por P1 cuando no había garitero y después fichó en P2).
 const bjVehCampamento=async(enMontana)=>{
-  const desde=new Date(Date.now()-30*864e5).toISOString();
-  const{data}=await db.sel("sesiones_acceso",{cols:"vehiculo_id,direccion,cerrada_at",f:[["puesto","eq","Puesto 1"],["vehiculo_id","not.is","null"],["cerrada_at","gte",desde]],ord:"cerrada_at.desc",lim:5000});
+  const desde=new Date(Date.now()-30*864e5).toISOString(),desde23=new Date(Date.now()-10*864e5).toISOString();
+  const[{data},{data:d23}]=await Promise.all([
+    db.sel("sesiones_acceso",{cols:"vehiculo_id,direccion,cerrada_at",f:[["puesto","eq","Puesto 1"],["vehiculo_id","not.is","null"],["cerrada_at","gte",desde]],ord:"cerrada_at.desc",lim:5000}),
+    db.sel("sesiones_acceso",{cols:"vehiculo_id,cerrada_at",f:[["puesto","neq","Puesto 1"],["vehiculo_id","not.is","null"],["cerrada_at","gte",desde23]],ord:"cerrada_at.desc",lim:5000}),
+  ]);
+  const ult23={};(d23||[]).forEach(s=>{if(!ult23[s.vehiculo_id])ult23[s.vehiculo_id]=new Date(s.cerrada_at).getTime();});
   const vis=new Set(),out=new Set();
-  (data||[]).forEach(s=>{if(vis.has(s.vehiculo_id))return;vis.add(s.vehiculo_id);if(s.direccion==="entrada"&&!enMontana.has(s.vehiculo_id))out.add(s.vehiculo_id);});
+  (data||[]).forEach(s=>{if(vis.has(s.vehiculo_id))return;vis.add(s.vehiculo_id);
+    const adentro=s.direccion==="entrada"||(ult23[s.vehiculo_id]||0)>new Date(s.cerrada_at).getTime();
+    if(adentro&&!enMontana.has(s.vehiculo_id))out.add(s.vehiculo_id);});
+  Object.keys(ult23).forEach(v=>{if(!vis.has(v)&&!enMontana.has(v))out.add(v);}); // anduvo por la montaña y no pasó por P1 en 30 días
   return out;
 };
 
@@ -4409,6 +4488,7 @@ function Registros({defaultPuesto,user}){
   const[personas,setPersonas]=useState({}); // id -> persona
   const[vehiculos,setVehiculos]=useState({}); // id -> vehiculo
   const[regsMap,setRegsMap]=useState({}); // sesion_id -> [regs]
+  const[fantasmas,setFantasmas]=useState(()=>new Set()); // Rev170: ids de las pasadas copiadas por el puesto fantasma
   const[loading,setLoading]=useState(true);
   const[fp,setFp]=useState(defaultPuesto||"");
   const[fd,setFd]=useState("");
@@ -4461,6 +4541,13 @@ function Registros({defaultPuesto,user}){
       (regs||[]).forEach(r=>{if(!rm[r.sesion_id])rm[r.sesion_id]=[];rm[r.sesion_id].push(r);});
       setRegsMap(rm);
     }
+    // Rev170: pasadas copiadas por el puesto fantasma (solo si ese día hubo un fantasma)
+    if(pgFantasmaEnFecha(fFecha)){
+      const ids=[...sesData.filter(x=>x.puesto!=="Puesto 1").map(x=>x.id),...manData.filter(x=>x.puesto!=="Puesto 1").map(x=>x.id)];
+      const fs=new Set();
+      for(let i=0;i<ids.length;i+=150){const{data:fx}=await db.sel("fichadas_fantasma",{cols:"fichada_id",inFilter:["fichada_id",ids.slice(i,i+150)]});(fx||[]).forEach(x=>fs.add(x.fichada_id));}
+      setFantasmas(fs);
+    }else setFantasmas(new Set());
     // Personas (con DNI y empresa, para poder buscar por empresa). También las usan los movimientos manuales.
     if(sesData.length||manData.length){
       const{data:pers}=await dbSelAll("personas",{cols:"id,nombre,apellido,dni,empresa",ord:"id.asc"});
@@ -4529,7 +4616,7 @@ function Registros({defaultPuesto,user}){
             return <tr key={s.id} style={{cursor:"pointer"}} onClick={()=>setDetalle(s)}>
               <td className="mn" style={{fontSize:12,color:"var(--tx2)"}}>{fmtTs(s.cerrada_at)}</td>
               <td><span className={`ld ld-${s.direccion==="entrada"?"in":"out"}`}>{dirVerbo(s.puesto,s.direccion)}</span></td>
-              <td style={{fontSize:12,color:"var(--tx2)"}}>{s.puesto}</td>
+              <td style={{fontSize:12,color:"var(--tx2)"}}>{s.puesto}{fantasmas.has(s.id)&&<span title="Copiada automáticamente: no había garitero en este puesto (puesto fantasma)" style={{marginLeft:4,color:"var(--pu)",fontWeight:700}}>👻 auto</span>}</td>
               <td><span style={{fontFamily:"var(--fm)",fontWeight:600}}>{veh?veh.patente:(esSesionAPie(s)?"🚶 A pie":"—")}</span></td>
               <td style={{color:"var(--tx2)",fontSize:12,maxWidth:260,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{getPaxLabel(s.id)}</td>
               <td style={{fontFamily:"var(--fh)",fontSize:18,fontWeight:700}}>{s.total_personas}</td>
@@ -4548,7 +4635,7 @@ function Registros({defaultPuesto,user}){
           <tbody>{manFiltered.map(m=><tr key={m.id}>
             <td className="mn" style={{fontSize:12,color:"var(--tx2)"}}>{fmtTs(m.created_at)}</td>
             <td><span className={`ld ld-${m.direccion==="entrada"?"in":"out"}`}>{dirVerbo(m.puesto,m.direccion)}</span></td>
-            <td style={{fontSize:12,color:"var(--tx2)"}}>{m.puesto}</td>
+            <td style={{fontSize:12,color:"var(--tx2)"}}>{m.puesto}{fantasmas.has(m.id)&&<span title="Copiada automáticamente: no había garitero en este puesto (puesto fantasma)" style={{marginLeft:4,color:"var(--pu)",fontWeight:700}}>👻 auto</span>}</td>
             <td style={{fontWeight:500}}>{m.nombre_raw||<span style={{color:"var(--tx2)"}}>Sin identificar</span>}</td>
             <td className="mn" style={{color:"var(--tx2)"}}>{m.dni_raw||"—"}</td>
             <td>
@@ -7363,6 +7450,64 @@ function RecentSessions({puesto,onSelectSesion}){
 // alternativa en papel. Se quitaron offlineStore, OfflineModePanel y PendingUploads
 // para evitar que fichadas viejas se vuelquen a destiempo y descoordinen P2/P3.
 
+// Rev170: panel para marcar puestos sin garitero / puesto fantasma (lo ve el admin en Puestos y desde el aviso de arriba)
+function PuestosGaritero({user}){
+  const[,setT]=useState(0);
+  useEffect(()=>{CP_SUBS.add(setT);cargarCpForzado();return()=>{CP_SUBS.delete(setT);};},[]);
+  const[busy,setBusy]=useState(null);
+  const[mins,setMins]=useState(()=>({"Puesto 2":String(pgMin("Puesto 2")),"Puesto 3":String(pgMin("Puesto 3"))}));
+  const cambiar=async(p,modo)=>{
+    const otro=p==="Puesto 2"?"Puesto 3":"Puesto 2";
+    const m=parseInt(mins[p],10);
+    let msg;
+    if(modo==="fantasma"){
+      if(pgModo(otro)==="fantasma"){alert(`${otro} ya está en modo fantasma. No pueden estar los dos a la vez: el fantasma copia las pasadas del otro puesto.`);return;}
+      if(!(m>=1&&m<=180)){alert("Poné los minutos entre 1 y 180.");return;}
+      msg=`¿Poner ${p} en modo FANTASMA (${m} min)?\n\nCada pasada que se registre en ${otro} va a quedar registrada también en ${p}.\n${pgEjemplo(p,m)}`;
+    }else if(modo==="sin"){
+      msg=`¿Marcar ${p} SIN GARITERO?\n\nTodos van a ver un aviso arriba. Cuando vuelva el garitero, tocá "Volvió el garitero": desde ahí el aviso de "ya figuran adentro" no tiene en cuenta lo fichado antes.`;
+    }else msg=`¿${p} vuelve a tener garitero?`+(pgModo(p)==="fantasma"?"\n\nDeja de copiar pasadas. Las copias que estaban esperando su hora se registran igual.":"");
+    if(!confirm(msg))return;
+    setBusy(p);const ok=await pgCambiar(p,modo,m,user);setBusy(null);
+    if(!ok)alert("No se pudo guardar. Revisá la conexión.");
+  };
+  const hist=((PG_CFG&&PG_CFG.hist)||[]).slice(-6).reverse();
+  return <div style={{background:"var(--s1)",border:"1px solid var(--bd)",borderRadius:8,padding:"14px 16px"}}>
+    <div style={{fontFamily:"var(--fh)",fontSize:18,fontWeight:800,letterSpacing:".05em",textTransform:"uppercase",color:"var(--pu)"}}>👻 Puestos sin garitero</div>
+    <div style={{fontSize:12,color:"var(--tx2)",marginTop:2,marginBottom:12}}>Para los días en que no hay nadie en un puesto (ej. las fiestas). Mientras esté marcado, todos ven un aviso arriba.</div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:12}}>
+      {["Puesto 1","Puesto 2","Puesto 3"].map(p=>{
+        const m=pgModo(p),c=PG_CFG&&PG_CFG[p],esP1=p==="Puesto 1",otro=p==="Puesto 2"?"Puesto 3":"Puesto 2";
+        const col=m==="normal"?"var(--gr)":m==="fantasma"?"var(--pu)":"var(--acc)";
+        const mn=m==="fantasma"?pgMin(p):(parseInt(mins[p],10)||20);
+        return <div key={p} style={{border:"2px solid "+col,borderRadius:8,padding:"10px 12px",background:"var(--s2)"}}>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:6,flexWrap:"wrap"}}>
+            <div style={{fontFamily:"var(--fh)",fontSize:20,fontWeight:800,textTransform:"uppercase"}}>{p}</div>
+            <span style={{fontSize:11,fontWeight:700,color:col,fontFamily:"var(--fm)",textTransform:"uppercase"}}>{m==="normal"?"✅ Con garitero":m==="fantasma"?`👻 Fantasma · ${pgMin(p)} min`:"🚧 Sin garitero"}</span>
+          </div>
+          {c&&c.desde&&<div style={{fontSize:11,color:"var(--tx2)",marginTop:2}}>Desde el {fmtTs(c.desde)}{c.por?" · "+c.por:""}</div>}
+          <div style={{fontSize:12,color:"var(--tx2)",margin:"8px 0"}}>{esP1
+            ?"Sin garitero no se puede saber quién entró o salió. Quien entró sin fichar figura adentro apenas fiche en P2 o P3. Quien salió sin fichar sigue figurando adentro hasta su próxima fichada (o se lo saca a mano de la lista del predio)."
+            :<>Modo fantasma: cada pasada por {otro} queda registrada también acá. {pgEjemplo(p,mn)}</>}</div>
+          {!esP1&&m==="normal"&&<div style={{display:"flex",alignItems:"center",gap:6,marginBottom:8,fontSize:12,color:"var(--tx2)"}}>Minutos entre P2 y P3: <input className="fi" type="number" min="1" max="180" value={mins[p]} onChange={e=>setMins({...mins,[p]:e.target.value})} style={{width:70,padding:"4px 6px"}}/></div>}
+          <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
+            {m!=="normal"&&<button className="bsm" disabled={!!busy} style={{color:"var(--gr)",borderColor:"var(--gr)"}} onClick={()=>cambiar(p,"normal")}>✅ Volvió el garitero</button>}
+            {m==="normal"&&(esP1
+              ?<button className="bsm" disabled={!!busy} style={{color:"var(--acc)",borderColor:"var(--acc)"}} onClick={()=>cambiar(p,"sin")}>🚧 Marcar sin garitero</button>
+              :<button className="bsm" disabled={!!busy} style={{color:"var(--pu)",borderColor:"var(--pu)"}} onClick={()=>cambiar(p,"fantasma")}>👻 Activar fantasma</button>)}
+            {busy===p&&<span style={{fontSize:12,color:"var(--tx2)"}}>Guardando…</span>}
+          </div>
+        </div>;
+      })}
+    </div>
+    <div style={{fontSize:12,color:"var(--tx2)",marginTop:10}}>Las pasadas copiadas son fichadas normales (cuentan en chalet, camino, predio y en los reportes) y en Registros aparecen con 👻. Si un vehículo sube y vuelve a bajar antes de que se cumplan los minutos, no se copia.</div>
+    {hist.length>0&&<div style={{marginTop:10,fontSize:11,color:"var(--tx2)",fontFamily:"var(--fm)"}}>
+      <div style={{textTransform:"uppercase",marginBottom:3}}>Últimos cambios</div>
+      {hist.map((h,i)=><div key={i}>{h.puesto} · {h.modo==="fantasma"?`fantasma (${h.min||20} min)`:"sin garitero"} · {fmtTs(h.desde)} → {fmtTs(h.hasta)}{h.por?" · "+h.por:""}</div>)}
+    </div>}
+  </div>;
+}
+
 function Puesto({user,pid}){
   const isAdmin=user.rol==="admin";
   const[adminPuesto,setAdminPuesto]=useState(null);
@@ -7388,6 +7533,7 @@ function Puesto({user,pid}){
   const ref=useRef();
   const[paxSnap,setPaxSnap]=useState([]);
   const[warnDupVeh,setWarnDupVeh]=useState(null); // {patente, dir} si ya figura adentro
+  const[guardadoAt,setGuardadoAt]=useState(0); // Rev170: hora de la última pasada guardada (para avisar la copia del fantasma)
   const[saveStatus,setSaveStatus]=useState(null); // null | "online"
   const[comidasHoy,setComidasHoy]=useState({}); // persona_id -> {id, come, ubicacion}
   const[warnSalidaComida,setWarnSalidaComida]=useState(null); // {paxNombres, dirFinal}
@@ -7679,12 +7825,12 @@ function Puesto({user,pid}){
           throw new Error("registros: "+JSON.stringify(r2.data||{}).slice(0,200));
         }
       }
-      return true;
+      return r1.data[0].id; // Rev170: id de la sesión (para la copia del puesto fantasma)
     };
     const withTimeout=(promise,ms)=>Promise.race([promise,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
-    let okOnline=false;
+    let okOnline=false,sesNueva=null;
     try{
-      await withTimeout(saveOnline(),8000);
+      sesNueva=await withTimeout(saveOnline(),8000);
       okOnline=true;
     }catch(e){
       console.warn("cerrar: no se pudo guardar:",e.message);
@@ -7697,6 +7843,8 @@ function Puesto({user,pid}){
       alert("NO SE PUDO GUARDAR (conexión inestable)\n\nLa fichada NO quedó registrada. Anotala en la hoja alternativa.\nLos datos siguen en pantalla por si necesitás copiarlos.");
       return;
     }
+    fantasmaEspejo("sesion",sesNueva,effPuesto); // Rev170
+    setGuardadoAt(Date.now());
     // Guardado OK + entrada a P2/P3 antes de las 13 → upsert comidas_diarias
     if(d==="entrada"&&(effPuesto==="Puesto 2"||effPuesto==="Puesto 3")&&horaArg()<13){
       const todayStr=today();
@@ -7733,6 +7881,7 @@ function Puesto({user,pid}){
         {["Puesto 1","Puesto 2","Puesto 3"].map(p=><button key={p} onClick={()=>setAdminPuesto(p)} style={{background:"var(--s1)",border:"2px solid var(--bd)",borderRadius:8,padding:"32px 18px",fontFamily:"var(--fh)",fontSize:24,fontWeight:800,color:"var(--tx)",letterSpacing:".05em",textTransform:"uppercase",cursor:"pointer",transition:"all .15s"}} onMouseOver={e=>{e.currentTarget.style.borderColor="var(--acc)";e.currentTarget.style.color="var(--acc)";}} onMouseOut={e=>{e.currentTarget.style.borderColor="var(--bd)";e.currentTarget.style.color="var(--tx)";}}>{p}</button>)}
       </div>
       <div style={{marginTop:20,padding:"12px 16px",background:"rgba(245,158,11,.07)",border:"1px solid rgba(245,158,11,.25)",borderRadius:6,fontSize:13,color:"var(--tx2)"}}>Las fichadas se guardarán como hechas desde el puesto que elijas. Podés cambiarlo en cualquier momento.</div>
+      <div style={{marginTop:24}}><PuestosGaritero user={user}/></div>
     </div>;
   }
 
@@ -7912,11 +8061,11 @@ function Puesto({user,pid}){
             // Verificar duplicados solo al confirmar ENTRADA
             let dupVeh=null,dupPax=[];
             if(veh&&veh.data.id&&isOnline()){
-              const vNet=await calcNetVehiculos(effPuesto);
+              const vNet=await calcNetVehiculos(effPuesto,pgCorte(effPuesto));
               if((vNet[veh.data.id]||0)>0)dupVeh=veh.data.patente;
             }
             if(isOnline()&&pax.length>0){
-              const pNet=await calcNet(effPuesto);
+              const pNet=await calcNet(effPuesto,pgCorte(effPuesto));
               dupPax=pax.filter(p=>p.person&&(pNet[p.person.id]||0)>0).map(p=>`${p.person.nombre} ${p.person.apellido}`);
             }
             if(dupVeh||dupPax.length>0){
@@ -7969,6 +8118,13 @@ function Puesto({user,pid}){
         }} style={{background:"var(--s2)",border:"1px solid var(--bd)",color:"var(--tx2)",borderRadius:5,padding:"6px 14px",cursor:"pointer",fontFamily:"var(--fh)",fontSize:12,fontWeight:700,textTransform:"uppercase",whiteSpace:"nowrap",flexShrink:0}}>Copiar</button>
       </div>
       <div style={{display:"flex",gap:28,flexWrap:"wrap"}}><div><div style={{fontSize:11,fontFamily:"var(--fm)",color:"var(--tx2)",textTransform:"uppercase"}}>Vehiculo</div><div style={{fontFamily:"var(--fm)",fontSize:20,fontWeight:600,marginTop:3}}>{veh&&veh.data.patente}</div></div><div><div style={{fontSize:11,fontFamily:"var(--fm)",color:"var(--tx2)",textTransform:"uppercase"}}>Personas</div><div style={{fontFamily:"var(--fh)",fontSize:26,fontWeight:800,marginTop:2}}><span style={{color:"var(--gr)"}}>{(paxSnap.length?paxSnap:pax).filter(p=>p.ok).length}</span>{(paxSnap.length?paxSnap:pax).some(p=>!p.ok)&&<span style={{color:"var(--rd)",fontSize:22}}> / {(paxSnap.length?paxSnap:pax).filter(p=>!p.ok).length}x</span>}</div></div><div><div style={{fontSize:11,fontFamily:"var(--fm)",color:"var(--tx2)",textTransform:"uppercase"}}>Tipo</div><div style={{marginTop:6}}><span className={`ld ld-${dir==="entrada"?"in":"out"}`} style={{fontSize:13}}>{dirLabel.toUpperCase()}</span></div></div></div></div>
+      {(()=>{ // Rev170: el otro puesto de la montaña está en modo fantasma
+        const o=effPuesto==="Puesto 2"?"Puesto 3":effPuesto==="Puesto 3"?"Puesto 2":null;
+        if(!o||pgModo(o)!=="fantasma"||!guardadoAt)return null;
+        const mas=(effPuesto==="Puesto 2")===(dir==="entrada");
+        const t=new Date(guardadoAt+(mas?1:-1)*pgMin(o)*60000).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false});
+        return <div style={{background:"rgba(139,92,246,.12)",border:"1px solid var(--pu)",borderRadius:6,padding:"8px 12px",marginBottom:10,fontSize:13}}>👻 {o} no tiene garitero: esta pasada queda registrada también en {o} a las <b>{t}</b>{mas?" (si no vuelven antes)":""}.</div>;
+      })()}
       <button className="bnew" onClick={nueva}>+ Nuevo vehiculo</button>
       <button className="btn-manual" style={{borderColor:"var(--acc2)",color:"var(--acc2)"}} onClick={aPie}>🚶 Pasan sin vehículo (a pie): escanear DNIs</button>
     </>}
@@ -9744,6 +9900,16 @@ function App(){
     if(!ok)alert("No se pudo guardar. Revisá la conexión.");
   };
 
+  // Rev170: puestos sin garitero. Las copias del fantasma que esperan su hora (subidas +20 min) las registra cualquier
+  // equipo con la app abierta: cada 1 min, solo mientras hay un puesto fantasma (o hasta 3 h después de apagarlo).
+  const[verPg,setVerPg]=useState(false);
+  useEffect(()=>{if(!user)return;
+    const tick=()=>{if(!FANT_RPC||SIM_ACTIVO||!pgFantasmaReciente())return;
+      db.rpc("fantasma_procesar",{}).then(r=>{if(r.ok){if(r.data>0)olvidarConteos();}else if(r.data&&(r.data.code==="PGRST202"||r.data.code==="42883"))FANT_RPC=false;}).catch(()=>{});};
+    const t0=setTimeout(tick,5000),off=cadaVisible(tick,60000);
+    return()=>{clearTimeout(t0);off();};
+  },[user]);
+
   // Solapa con la que arranca cada rol
   const TAB_INI={puesto:"sc",sh:"per",cp:"per",admin:"per",logistica:"per",cocina_campamento:"vi",cocina_chalet:"vi",admin_viandas:"vi",sobrestante:"pc",jefe_obra:"pc",compras:"per",ambiente:"per",intendencia:"per"};
   // Rev140: "Ver como" (solo admin): rol simulado; null = la app normal del admin
@@ -9821,6 +9987,15 @@ function App(){
       <span style={{flex:1,minWidth:220}}><b>HABILITACIÓN PERMANENTE DE CP ACTIVADA</b> {CP_FORZADO.hasta?"hasta el "+cmdFmtDate(CP_FORZADO.hasta):"(sin fecha de fin)"}: CP Ingreso no se toma del Radar y figuran todos habilitados.{CP_FORZADO.por?" Activada por "+CP_FORZADO.por+(CP_FORZADO.at?" el "+fmtTs(CP_FORZADO.at):""):""}</span>
       <button className="bsm" style={{flexShrink:0}} onClick={desactivarCp}>Desactivar</button>
     </div>}
+    {!["cocina_campamento","cocina_chalet","admin_viandas"].includes(uv.rol)&&["Puesto 1","Puesto 2","Puesto 3"].some(p=>pgModo(p)!=="normal")&&<div style={{background:"rgba(139,92,246,.14)",borderBottom:"2px solid var(--pu)",color:"var(--tx)",padding:"8px 20px",display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",fontSize:13}}>
+      <span style={{fontSize:18}}>👻</span>
+      <span style={{flex:1,minWidth:220}}>{["Puesto 1","Puesto 2","Puesto 3"].filter(p=>pgModo(p)!=="normal").map(p=><div key={p}>{pgTexto(p)}</div>)}</span>
+      {uv.rol==="admin"&&<button className="bsm" style={{flexShrink:0}} onClick={()=>setVerPg(true)}>Cambiar</button>}
+    </div>}
+    {verPg&&<div className="mo" onClick={e=>{if(e.target===e.currentTarget)setVerPg(false);}}><div className="md" style={{maxWidth:860}}>
+      <div className="mh"><div className="mt">👻 Puestos sin garitero</div><button className="mc" onClick={()=>setVerPg(false)}>x</button></div>
+      <div className="mb"><PuestosGaritero user={user}/></div>
+    </div></div>}
     {tabs.length>1&&<div className="nav grp">{NAV_GROUPS.map(g=>{
       const gt=tabs.filter(t=>g.ks.includes(t.k));
       if(!gt.length)return null;
