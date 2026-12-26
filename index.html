@@ -582,6 +582,66 @@ button.jo-fp:hover{filter:brightness(1.3)}
 .jo-chip{display:inline-flex;align-items:center;gap:4px;background:var(--s2);border:1px solid var(--bd);border-radius:12px;padding:2px 4px 2px 10px;font-size:12px}
 .jo-chip button{background:none;border:none;color:var(--tx3);cursor:pointer;font-size:14px;line-height:1;padding:0 4px}.jo-chip button:hover{color:var(--rd)}
 @media(max-width:700px){.jo-cal{max-width:none}.jo-mx .c1{min-width:120px}}
+/* Rev172: Seguimiento del personal */
+.seg-top{display:flex;gap:14px;flex-wrap:wrap;align-items:stretch}
+.seg-top>.jo-wrap{margin-bottom:14px}
+.seg-cal .jo-day.ok .jo-dh{color:var(--gr)}.seg-cal .jo-day.pe .jo-dh{color:var(--acc)}.seg-cal .jo-day.cu .jo-dh{color:#60A5FA}
+.seg-cal .jo-day.ok:not(.on){border-color:rgba(16,185,129,.45)}.seg-cal .jo-day.pe:not(.on){border-color:rgba(245,158,11,.55)}
+.seg-cal .jo-day.on .jo-dh{color:#000;opacity:.75}
+.seg-est{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:6px;padding:8px 12px;margin-bottom:6px;color:var(--tx);font-family:var(--fb);font-size:13px;cursor:pointer;text-align:left}
+.seg-est.on{border-color:var(--acc)}
+.seg-est b{font-family:var(--fm);font-size:12px;white-space:nowrap}
+.seg-lis{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.seg-lb{flex:1 1 130px;background:var(--s2);border:1px solid var(--bd);border-radius:6px;padding:9px 12px;color:var(--tx2);text-align:left;cursor:pointer;font-family:var(--fb);font-size:11px;line-height:1.35}
+.seg-lb b{display:block;font-family:var(--fh);font-size:17px;text-transform:uppercase;letter-spacing:.04em;color:var(--tx)}
+.seg-lb.on{border-color:var(--acc);background:rgba(245,158,11,.08)}.seg-lb.on b{color:var(--acc)}
+.seg-kpi{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.seg-k{background:var(--s2);border:1px solid var(--bd);border-radius:6px;padding:7px 14px;min-width:104px}
+.seg-k b{display:block;font-family:var(--fh);font-size:26px;font-weight:800;line-height:1.05}
+.seg-k span{font-family:var(--fm);font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--tx2)}
+.seg-bar{flex:1 1 180px;min-width:150px}
+.seg-bar>div{height:8px;border-radius:4px;background:var(--s2);overflow:hidden;border:1px solid var(--bd)}
+.seg-bar>div>i{display:block;height:100%;background:var(--gr);transition:width .2s}
+.seg-tw{background:var(--s1);border:1px solid var(--bd);border-radius:8px;overflow:auto;max-height:calc(100vh - 150px)}
+.seg-t{min-width:0;border-collapse:separate;border-spacing:0}
+.seg-t th{padding:5px 6px;height:26px;letter-spacing:.03em}
+.seg-t thead tr:nth-child(2) th{top:26px}
+.seg-t th.sec{text-align:center;border-left:2px solid var(--bd);color:var(--tx)}
+.seg-t th.tar{text-align:center;white-space:normal;min-width:56px;width:60px;padding:3px 2px;line-height:1.1;font-family:var(--fh);font-size:12px;font-weight:600;letter-spacing:0}
+.seg-t td{padding:0 7px;height:36px;font-size:13px;background:var(--s1)}
+.seg-t tr:hover td{background:#181c27}
+.seg-t tr.pe td,.seg-t tr.pe:hover td{background:#2A241E}
+.seg-t tr.ni td{color:var(--tx3)}
+.seg-t td.c{padding:0;text-align:center}
+.seg-t .b{border-left:2px solid var(--bd)}
+.seg-t .s0,.seg-t .s1,.seg-t .s2,.seg-t .s3,.seg-t .s4{position:sticky;z-index:4}
+.seg-t th.s0,.seg-t th.s1,.seg-t th.s2,.seg-t th.s3,.seg-t th.s4{z-index:14}
+.seg-t .s0{left:0;width:24px;min-width:24px;padding:0;text-align:center;color:var(--acc);font-weight:800}
+.seg-t .s1{left:24px;width:106px;min-width:106px;max-width:106px;font-size:11px}
+.seg-t .s2{left:130px;width:88px;min-width:88px;max-width:88px;font-size:11px}
+.seg-t .s3{left:218px;width:76px;min-width:76px;font-family:var(--fm);font-size:11px}
+.seg-t .s4{left:294px;width:206px;min-width:206px;max-width:206px;border-right:1px solid var(--bd)}
+.seg-t .s1,.seg-t .s2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg-nom{font-weight:500;line-height:1.2}
+.seg-ch{display:inline-block;font-family:var(--fm);font-size:9.5px;line-height:1.3;border:1px solid var(--bd);border-radius:3px;padding:0 4px;margin:1px 4px 1px 0;color:var(--tx2);background:none;white-space:nowrap}
+button.seg-ch{cursor:pointer}button.seg-ch:hover{filter:brightness(1.3)}
+.seg-ch.rev{color:#000;background:var(--acc);border-color:var(--acc);font-weight:700}
+.seg-ch.az{color:#60A5FA;border-color:rgba(96,165,250,.45)}
+.seg-chk{width:100%;height:36px;background:none;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.seg-chk i{width:20px;height:20px;border:2px solid var(--tx3);border-radius:4px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;font-weight:800;color:#000}
+.seg-chk:hover i{border-color:var(--acc)}
+.seg-chk[aria-checked="true"] i{background:var(--acc);border-color:var(--acc)}
+.seg-chk.g[aria-checked="true"] i{background:var(--tx2);border-color:var(--tx2)}
+.seg-t tr.bu .seg-chk{opacity:.4;cursor:wait}
+.seg-msg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:6px;padding:8px 12px;font-size:13px;margin-bottom:10px;border:1px solid}
+.seg-msg.ok{color:var(--gr);border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.08)}
+.seg-msg.er{color:var(--rd);border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.1)}
+.seg-bad{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:var(--acc);color:#000;font-family:var(--fb);font-size:12px;font-weight:800;margin-left:7px;vertical-align:1px}
+.seg-r{min-width:0}.seg-r th{position:static;text-align:center;padding:5px 5px;font-family:var(--fh);font-size:12.5px;font-weight:600;letter-spacing:0}.seg-r td{text-align:center;font-family:var(--fm);font-size:12px;padding:6px 4px}
+.seg-r td:first-child,.seg-r th:first-child{text-align:left;font-family:var(--fb);white-space:nowrap}
+.seg-r tr.det td{color:var(--tx2);font-size:11px;background:rgba(255,255,255,.02)}
+@media(max-width:1150px){.seg-t .s1,.seg-t .s2,.seg-t .s3{left:auto;z-index:1}.seg-t th.s1,.seg-t th.s2,.seg-t th.s3{z-index:10}.seg-t .s4{left:24px;width:190px;min-width:190px;max-width:190px}}
+@media(max-width:700px){.seg-t .s1,.seg-t .s2,.seg-t .s3{display:none}.seg-t .s4{width:150px;min-width:150px;max-width:150px}}
 /* Rev132: plato/tarjeta y bandeja/tarjeta uno al lado del otro en Escanear (Viandas) */
 .cmd-fijos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;align-items:stretch}
 .cmd-fijos .cmd-plato{margin-bottom:0}
@@ -630,10 +690,10 @@ button.jo-fp:hover{filter:brightness(1.3)}
 const{useState,useEffect,useRef,useCallback,useMemo}=React;
 // Etiqueta de versión — chip visible en topbar / login / vista pública para saber qué código está corriendo.
 // Actualizar en cada revisión nueva. Si cambia y en tablet/celu no lo ves, hay que borrar caché o abrir en incógnito.
-const APP_REV="Rev170";
+const APP_REV="Rev172";
 // Rev143: número de versión que se muestra al lado de CONTROLOBRA: AAMM.revisión.DD con la fecha de la revisión
 // (ej. 2611.143.14 = revisión 143 del 14/11/2026). En cada revisión nueva se actualizan APP_REV y APP_FECHA.
-const APP_FECHA="2026-12-21";
+const APP_FECHA="2026-12-26";
 const APP_VER=APP_FECHA.slice(2,4)+APP_FECHA.slice(5,7)+"."+APP_REV.replace(/\D/g,"")+"."+APP_FECHA.slice(8,10);
 const SB_URL="https://fuqemgiaspxkvfktsjmo.supabase.co";
 const SB_KEY="sb_publishable_HjbSY_QNP7X4SY83tbXM5g_b5ls7tjZ";
@@ -836,7 +896,7 @@ const dirPasado=(puesto,dir)=>dirInfo(puesto,dir).p;  // "entró" / "salió" / "
 const cap1=(s)=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 // Rev115: "jefe_obra" tiene las mismas opciones que "sobrestante"; solo cambia cómo se muestra el rol.
 const esSobrestante=(u)=>!!u&&(u.rol==="sobrestante"||u.rol==="jefe_obra");
-const ROL_LBL={jefe_obra:"Jefe de Obra",compras:"Compras",ambiente:"Ambiente",intendencia:"Intendencia"};
+const ROL_LBL={jefe_obra:"Jefe de Obra",compras:"Compras",ambiente:"Ambiente",intendencia:"Intendencia",panol:"Pañol"};
 // Rev147: roles que solo consultan: ven Personal y Vehículos sin editar, mandan avisos de ingreso y miran Registros
 const ROLES_CONSULTA=["compras","ambiente","intendencia"];
 const ini=n=>(n||"?").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
@@ -4801,8 +4861,8 @@ function Usuarios({currentUser}){
   const[list,setList]=useState([]);const[loading,setLoading]=useState(true);
   const load=async()=>{setLoading(true);const{data}=await db.sel("usuarios",{f:[["activo","eq",true]],ord:"nombre.asc"});if(data)setList(data);setLoading(false);};
   useEffect(()=>{load();},[]);
-  const RC={admin:"t-e",sh:"t-v",cp:"t-a",puesto:"t-p",logistica:"t-p",cocina_campamento:"t-a",cocina_chalet:"t-a",admin_viandas:"t-e",sobrestante:"t-v",jefe_obra:"t-v",compras:"t-p",ambiente:"t-a",intendencia:"t-p"};
-  const RL={admin:"Admin",sh:"S&H",cp:"Control Personal",puesto:"Puesto",logistica:"Logistica",cocina_campamento:"Cocina Campamento",cocina_chalet:"Cocina Chalet",admin_viandas:"Admin Viandas",sobrestante:"Sobrestante",jefe_obra:"Jefe de Obra",compras:"Compras",ambiente:"Ambiente",intendencia:"Intendencia"};
+  const RC={admin:"t-e",sh:"t-v",cp:"t-a",puesto:"t-p",logistica:"t-p",cocina_campamento:"t-a",cocina_chalet:"t-a",admin_viandas:"t-e",sobrestante:"t-v",jefe_obra:"t-v",compras:"t-p",ambiente:"t-a",intendencia:"t-p",panol:"t-a"};
+  const RL={admin:"Admin",sh:"S&H",cp:"Control Personal",puesto:"Puesto",logistica:"Logistica",cocina_campamento:"Cocina Campamento",cocina_chalet:"Cocina Chalet",admin_viandas:"Admin Viandas",sobrestante:"Sobrestante",jefe_obra:"Jefe de Obra",compras:"Compras",ambiente:"Ambiente",intendencia:"Intendencia",panol:"Pañol"};
   return <div>
     <div className="ph2"><div className="ptit">Usuarios del <span>Sistema</span></div></div>
     <div style={{marginBottom:14,padding:"12px 16px",background:"rgba(245,158,11,.07)",border:"1px solid rgba(245,158,11,.25)",borderRadius:6,fontSize:13,color:"var(--tx2)"}}>Para crear o modificar usuarios, ingresa al <strong style={{color:"var(--tx)"}}>dashboard de Supabase → Authentication → Users</strong>.</div>
@@ -8737,25 +8797,35 @@ const joPresencia=(ev,dias)=>{
 };
 // Rev113 — de dónde se toma el parte (lo elige quien lo genera):
 //  · "p1": estuvo en el predio (fichó en algún puesto o seguía adentro) → joPresencia.
-//  · "p2": subió al chalet ese día = fichó en Puesto 2 (sube o baja). También cuenta una fichada en Puesto 3, porque
-//    para llegar ahí se pasa por Puesto 2 (cubre el caso de que en P2 no lo hayan escaneado). No arrastra días anteriores.
+//  · "p2": estuvo en el chalet ese día. No arrastra días anteriores.
+//    Rev171 (pedido del 26/12): desde JO_P3_DESDE cuenta SOLO a quien fichó en Puesto 3 (entró o salió del chalet).
+//    Los días anteriores quedan con la regla con la que ya se entregaron: fichó en Puesto 2, o en Puesto 3 si en P2 no lo
+//    escanearon. El valor guardado en jo_areas.fuente sigue siendo "p2" (no hace falta SQL): lo que cambia es el puesto.
+const JO_P3_DESDE="2026-12-26";
+const joEsP3=(dia)=>dia>=JO_P3_DESDE;
+const joPuestoLbl=(f,dia)=>f==="p2"?(!dia||joEsP3(dia)?"P3":"P2"):"P1";
 const JO_FUENTES={
   p1:{t:"Puesto 1 · en el predio",ic:"🚪",d:"Cuenta a quien estuvo en el predio: fichó en algún puesto, o ya estaba adentro desde antes (su última fichada no fue una salida por Puesto 1). Es el mismo criterio que el conteo EN PREDIO.",tot:"Total en el predio"},
-  p2:{t:"Puesto 2 · subió al chalet",ic:"⛰️",d:"Cuenta solo a quien pasó por Puesto 2 ese día (subiendo o bajando). Si en P2 no lo escanearon pero fichó en Puesto 3, también cuenta. Quien estuvo en el predio y no subió no se cuenta.",tot:"Total que subió"},
+  p2:{t:"Puesto 3 · estuvo en el chalet",ic:"⛰️",d:"Cuenta solo a quien fichó en Puesto 3 ese día (entrando o saliendo del chalet). Haber pasado por Puesto 2 no alcanza. Hasta el 25/12/2026 se contaba por Puesto 2.",tot:"Total en el chalet"},
 };
 const joPresenciaP2=(ev,dias)=>{
   const out={};
   [...dias].sort().forEach(d=>{
     const ini=new Date(d+"T00:00:00").getTime(),fin=new Date(cmdAddDays(d,1)+"T00:00:00").getTime();
-    const m=new Map();
+    const m=new Map(),p3=joEsP3(d);
     ev.forEach(e=>{
-      if(e.t<ini||e.t>=fin||(e.puesto!=="Puesto 2"&&e.puesto!=="Puesto 3"))return;
+      if(e.t<ini||e.t>=fin||(e.puesto!=="Puesto 3"&&(p3||e.puesto!=="Puesto 2")))return;
       const x=m.get(e.pid);
       if(x)x.n++;else m.set(e.pid,{modo:"ficho",ev:e,n:1,ult:null});
     });
     out[d]=m;
   });
   return out;
+};
+// Rev171: quiénes ficharon en Puesto 2 un día (para mostrar a los que pasaron por P2 y no ficharon en P3)
+const joPasoP2=(ev,d)=>{
+  const ini=new Date(d+"T00:00:00").getTime(),fin=new Date(cmdAddDays(d,1)+"T00:00:00").getTime();
+  return new Set((ev||[]).filter(e=>e.t>=ini&&e.t<fin&&e.puesto==="Puesto 2").map(e=>e.pid));
 };
 // SheetJS se carga solo cuando alguien descarga un Excel.
 let _joXlsx=null;
@@ -9066,18 +9136,20 @@ function JoCalendario({mes,setMes,sel,onToggle,habil,hint,minMes,maxMes}){
   </div>;
 }
 
-function JoDetalleCelda({celda,d,res,presD,presP1D,fuente,radarD,areas,user,onAsignado,onCerrar}){
+function JoDetalleCelda({celda,d,res,presD,presP1D,pasoP2D,fuente,radarD,areas,user,onAsignado,onCerrar}){
   const sin=celda.aid==="_sin";
   const a=sin?null:d.areasById[celda.aid];
   const items=((sin?res.sinArea[celda.d]:(res.porArea[celda.aid]||{})[celda.d])||[]).slice().sort((x,y)=>joPorApe(x.p,y.p));
   const[busy,setBusy]=useState(null);
   const[verFaltan,setVerFaltan]=useState(false);
-  const esP2=fuente==="p2";
+  const esP2=fuente==="p2",esP3=esP2&&joEsP3(celda.d),pLbl=esP3?"Puesto 3":"Puesto 2";
   const deEsta=(pid)=>sin?!d.areaDe[pid]:d.areaDe[pid]===celda.aid;
   const aNombres=(ids)=>ids.map(pid=>d.personasById[pid]).filter(Boolean).sort(joPorApe);
-  // P1: programados en el Radar que no ficharon. P2: estuvieron en el predio pero no pasaron por P2/P3 (no se cuentan).
+  // P1: programados en el Radar que no ficharon. Chalet: estuvieron en el predio pero no se cuentan. Rev171: con Puesto 3
+  // se separan los que pasaron por Puesto 2 y no ficharon en Puesto 3 (puede que no los hayan escaneado).
+  const sinP3=esP3&&pasoP2D?aNombres([...pasoP2D].filter(pid=>!presD.has(pid)&&deEsta(pid))):null;
   const faltan=esP2
-    ?(presP1D?aNombres([...presP1D.keys()].filter(pid=>!presD.has(pid)&&deEsta(pid))):null)
+    ?(presP1D?aNombres([...presP1D.keys()].filter(pid=>!presD.has(pid)&&deEsta(pid)&&!(sinP3&&pasoP2D.has(pid)))):null)
     :(radarD?aNombres([...radarD.prog].filter(pid=>!presD.has(pid)&&deEsta(pid))):null);
   const asignar=async(pid,aid)=>{if(!aid)return;setBusy(pid);const ok=await joAsignar([pid],aid,user);setBusy(null);if(ok)onAsignado();};
   return <div className="jo-wrap">
@@ -9088,7 +9160,7 @@ function JoDetalleCelda({celda,d,res,presD,presP1D,fuente,radarD,areas,user,onAs
     {sin&&items.length>0&&<div style={{fontSize:12,color:"var(--tx2)",marginBottom:8}}>Estuvieron ese día pero no están en ninguna área, así que no entran en el Excel. Asignalas acá o desde "Áreas o subcontratos".</div>}
     {(()=>{const n=items.filter(({p,x})=>joAvisoRadar(x,p.id,radarD)).length;return n>0?<div className="warn" style={{fontSize:12}}>⚠ {n} para revisar: el Radar no {n===1?"lo":"los"} tiene en obra ese día.{esP2?"":` Si se ${n===1?"contó":"contaron"} por "ya estaba adentro", puede que se hayan ido sin fichar la salida por Puesto 1.`}</div>:null;})()}
     {items.length===0
-      ?<div style={{fontSize:13,color:"var(--tx3)",padding:"6px 2px"}}>Nadie {sin?"sin área":`de ${a?a.nombre:"esta área"}`} {esP2?"pasó por Puesto 2":"estuvo"} ese día.</div>
+      ?<div style={{fontSize:13,color:"var(--tx3)",padding:"6px 2px"}}>Nadie {sin?"sin área":`de ${a?a.nombre:"esta área"}`} {esP3?"fichó en Puesto 3":esP2?"pasó por Puesto 2":"estuvo"} ese día.</div>
       :<div className="tw" style={{maxHeight:420}}><table style={{minWidth:0}}>
         <thead><tr><th>Persona</th><th>DNI</th><th>Empresa en Personal</th><th>Cómo se contó</th>{sin&&<th>Asignar a</th>}</tr></thead>
         <tbody>{items.map(({p,x})=><tr key={p.id}>
@@ -9103,10 +9175,13 @@ function JoDetalleCelda({celda,d,res,presD,presP1D,fuente,radarD,areas,user,onAs
           </select></td>}
         </tr>)}</tbody>
       </table></div>}
+    {sinP3&&sinP3.length>0&&<div className="warn" style={{marginTop:10,marginBottom:0,fontSize:12,lineHeight:1.6}}>
+      ⚠ {sinP3.length} {sinP3.length===1?"pasó":"pasaron"} por Puesto 2 y no {sinP3.length===1?"fichó":"ficharon"} en Puesto 3 (no se {sinP3.length===1?"cuenta":"cuentan"}): {sinP3.map(p=>`${p.apellido}, ${p.nombre}`).join(" · ")}
+    </div>}
     {faltan&&faltan.length>0&&<div style={{marginTop:10}}>
-      <button className="bsm" onClick={()=>setVerFaltan(!verFaltan)}>{verFaltan?"▾":"▸"} {esP2?"Estuvieron en el predio pero no pasaron por Puesto 2":"En el Radar ese día pero sin fichadas"}: {faltan.length}</button>
+      <button className="bsm" onClick={()=>setVerFaltan(!verFaltan)}>{verFaltan?"▾":"▸"} {esP3?"Estuvieron en el predio y no subieron":esP2?"Estuvieron en el predio pero no pasaron por Puesto 2":"En el Radar ese día pero sin fichadas"}: {faltan.length}</button>
       {verFaltan&&<div style={{fontSize:12,color:"var(--tx2)",marginTop:6,lineHeight:1.7}}>{faltan.map(p=>`${p.apellido}, ${p.nombre}`).join(" · ")}</div>}
-      <div style={{fontSize:11,color:"var(--tx3)",marginTop:4}}>{esP2?"No se cuentan porque el parte está tomado de Puesto 2. Si alguno subió y no lo escanearon, contalo a mano.":"No se cuentan: el Radar es lo programado y el parte cuenta lo fichado. Sirve para detectar si a alguien no lo escanearon."}</div>
+      <div style={{fontSize:11,color:"var(--tx3)",marginTop:4}}>{esP2?`No se cuentan porque el parte está tomado de ${pLbl}. Si alguno subió y no lo escanearon, contalo a mano.`:"No se cuentan: el Radar es lo programado y el parte cuenta lo fichado. Sirve para detectar si a alguien no lo escanearon."}</div>
     </div>}
   </div>;
 }
@@ -9220,7 +9295,9 @@ function JoParteDiario({user}){
   const dupTxt=Object.entries(dup).filter(([_,l])=>l.length>1).map(([f,l])=>`fila ${f}: ${l.join(" y ")}`);
   const scopeNombre=scope==="todas"?"Todas las áreas y empresas":((scopeAreas[0]||{}).nombre||"—");
   const fScope=new Set(scopeAreas.map(a=>fuenteDe(a.id)));
-  const fpLbl=(f)=>f==="p2"?"P2":"P1";
+  const fpLbl=joPuestoLbl; // Rev171: "P3" desde el 26/12/2026; en los días anteriores, "P2"
+  const hayViejos=diasSel.some(dd=>!joEsP3(dd)),hayNuevos=diasSel.some(joEsP3);
+  const pChalet=hayViejos?(hayNuevos?"2 y 3":"2"):"3";
   const descargar=async()=>{
     if(!res||!diasSel.length)return;
     setBajando(true);
@@ -9242,7 +9319,7 @@ function JoParteDiario({user}){
       // Hoja 2: quiénes son, para controlar.
       const det=[["Fecha","Área / empresa","Fila","Puesto","Apellido","Nombre","DNI","Empresa en Personal","Cómo se contó","Revisar (Radar)"]];
       diasSel.forEach(dd=>scopeAreas.forEach(a=>((res.porArea[a.id]||{})[dd]||[]).slice().sort((x,y)=>joPorApe(x.p,y.p))
-        .forEach(({p,x})=>det.push([cmdFmtDate(dd),a.nombre,a.fila||"",fpLbl(fuenteDe(a.id)),p.apellido||"",p.nombre||"",p.dni||"",p.empresa||"",joComoTxt(x),joAvisoRadar(x,p.id,radar[dd])||""]))));
+        .forEach(({p,x})=>det.push([cmdFmtDate(dd),a.nombre,a.fila||"",fpLbl(fuenteDe(a.id),dd),p.apellido||"",p.nombre||"",p.dni||"",p.empresa||"",joComoTxt(x),joAvisoRadar(x,p.id,radar[dd])||""]))));
       const wd=XLSX.utils.aoa_to_sheet(det);
       wd["!cols"]=[{wch:11},{wch:24},{wch:6},{wch:7},{wch:18},{wch:18},{wch:12},{wch:30},{wch:56},{wch:30}];
       XLSX.utils.book_append_sheet(wb,wd,"Detalle");
@@ -9255,7 +9332,7 @@ function JoParteDiario({user}){
         XLSX.utils.book_append_sheet(wb,w2,"Sin área");
       }
       const nom=(scope==="todas"?"todas las areas":scopeNombre).replace(/[\\/:*?"<>|]+/g," ").trim();
-      const suf=fScope.size>1?" (Puesto 1 y 2)":(fScope.has("p2")?" (Puesto 2)":" (Puesto 1)");
+      const suf=fScope.size>1?` (Puesto 1${pChalet==="2 y 3"?", ":" y "}${pChalet})`:(fScope.has("p2")?` (Puesto ${pChalet})`:" (Puesto 1)");
       XLSX.writeFile(wb,`Parte diario ${nom} ${mes}${suf}.xlsx`);
     }catch(e){alert("No se pudo generar el Excel: "+((e&&e.message)||e));}
     setBajando(false);
@@ -9263,7 +9340,7 @@ function JoParteDiario({user}){
   const fC=celda?fuenteDe(celda.aid):"p1";
   const presD=celda&&presP1Mes&&presP2Mes?((fC==="p2"?presP2Mes:presP1Mes)[celda.d]||new Map()):null;
   const FP=({aid})=>{const f=fuenteDe(aid);
-    return <button className={`jo-fp ${f}`} onClick={e=>{e.stopPropagation();setFuentes([aid],f==="p1"?"p2":"p1");}} title={`${JO_FUENTES[f].t}. Tocá para pasarla a ${f==="p1"?"Puesto 2":"Puesto 1"}.`}>{fpLbl(f)}</button>;};
+    return <button className={`jo-fp ${f}`} onClick={e=>{e.stopPropagation();setFuentes([aid],f==="p1"?"p2":"p1");}} title={`${hayViejos&&!hayNuevos&&f==="p2"?"Puesto 2 · subió al chalet":JO_FUENTES[f].t}. Tocá para pasarla a ${f==="p1"?"Puesto 3":"Puesto 1"}.`}>{fpLbl(f,hayViejos&&!hayNuevos?diasSel[0]:null)}</button>;};
   return <div>
     <div className="ph2">
       <div className="ptit">Generar <span>parte diario</span></div>
@@ -9298,16 +9375,16 @@ function JoParteDiario({user}){
           :<>
             <div style={{fontSize:13,marginBottom:8,lineHeight:1.9}}>
               <span className="jo-fp p1" style={{cursor:"default"}}>P1</span> {nP1} {nP1===1?"área":"áreas"} por Puesto 1 · en el predio<br/>
-              <span className="jo-fp p2" style={{cursor:"default"}}>P2</span> {nP2} {nP2===1?"área":"áreas"} por Puesto 2 · subió al chalet
+              <span className="jo-fp p2" style={{cursor:"default"}}>P3</span> {nP2} {nP2===1?"área":"áreas"} por Puesto 3 · estuvo en el chalet
             </div>
             <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:6}}>
               <button className="bsm" onClick={()=>setVerFuentes(true)} disabled={!areas.length}>Elegir por grupo…</button>
               <button className="bsm" onClick={()=>{if(confirm(`¿Pasar las ${areas.length} áreas a Puesto 1?`))setFuentes(areas.map(a=>a.id),"p1");}} disabled={!areas.length}>Todas por Puesto 1</button>
-              <button className="bsm" onClick={()=>{if(confirm(`¿Pasar las ${areas.length} áreas a Puesto 2?`))setFuentes(areas.map(a=>a.id),"p2");}} disabled={!areas.length}>Todas por Puesto 2</button>
+              <button className="bsm" onClick={()=>{if(confirm(`¿Pasar las ${areas.length} áreas a Puesto 3?`))setFuentes(areas.map(a=>a.id),"p2");}} disabled={!areas.length}>Todas por Puesto 3</button>
             </div>
           </>}
         <div style={{fontSize:11,color:"var(--tx3)",marginBottom:12,lineHeight:1.5}}>
-          <strong>P1</strong>: estuvo en el predio (fichó o seguía adentro). <strong>P2</strong>: pasó por Puesto 2 ese día (o fichó en Puesto 3). Lo que elijas queda guardado para la próxima; en la tabla podés cambiar un área tocando su P1/P2. "Sin área" siempre se cuenta por Puesto 1.
+          <strong>P1</strong>: estuvo en el predio (fichó o seguía adentro). <strong>P3</strong>: fichó en Puesto 3 ese día (entró o salió del chalet). Los días hasta el 25/12/2026 se siguen contando por Puesto 2. Lo que elijas queda guardado para la próxima; en la tabla podés cambiar un área tocando su P1/P3. "Sin área" siempre se cuenta por Puesto 1.
         </div>
         {avisoSql&&<div className="warn" style={{fontSize:12}}>⚠ El cambio se aplica a este parte, pero <strong>no quedó guardado</strong> para la próxima. Un admin tiene que correr una vez en Supabase:<pre className="jo-pre" style={{marginTop:6}}>{JO_SQL_FUENTE}</pre></div>}
         <div className="jo-h" style={{marginTop:6}}>4 · Descargar</div>
@@ -9327,7 +9404,7 @@ function JoParteDiario({user}){
         <div style={{fontFamily:"var(--fh)",fontSize:18,fontWeight:700,textTransform:"uppercase"}}>{scopeNombre}</div>
         {scope!=="todas"
           ?<span className={`jo-fp ${fuenteDe(scope)}`} style={{cursor:"default"}}>{JO_FUENTES[fuenteDe(scope)].t}</span>
-          :<span style={{fontSize:12,color:"var(--tx2)"}}>{nP1} por P1 · {nP2} por P2</span>}
+          :<span style={{fontSize:12,color:"var(--tx2)"}}>{nP1} por P1 · {nP2} por P3{hayViejos?" (P2 hasta el 25/12)":""}</span>}
         <div style={{fontSize:12,color:"var(--tx3)"}}>Tocá un número para ver quiénes son.</div>
         {scope==="todas"&&<label style={{display:"flex",alignItems:"center",gap:6,fontSize:12,color:"var(--tx2)",cursor:"pointer",marginLeft:"auto"}}><input type="checkbox" checked={ocultar0} onChange={e=>setOcultar0(e.target.checked)}/> Ocultar las que están en 0</label>}
       </div>
@@ -9352,7 +9429,7 @@ function JoParteDiario({user}){
           </tr>}
         </tbody>
       </table></div>
-      {celda&&presD&&<JoDetalleCelda key={celda.aid+celda.d+fC} celda={celda} d={d} res={res} presD={presD} presP1D={presP1Mes?presP1Mes[celda.d]:null} fuente={fC} radarD={radar[celda.d]} areas={areas} user={user} onAsignado={recargarBase} onCerrar={()=>setCelda(null)}/>}
+      {celda&&presD&&<JoDetalleCelda key={celda.aid+celda.d+fC} celda={celda} d={d} res={res} presD={presD} presP1D={presP1Mes?presP1Mes[celda.d]:null} pasoP2D={fC==="p2"?joPasoP2(ev,celda.d):null} fuente={fC} radarD={radar[celda.d]} areas={areas} user={user} onAsignado={recargarBase} onCerrar={()=>setCelda(null)}/>}
     </>}
     {verFuentes&&<JoFuentesModal areas={areas} fuenteDe={fuenteDe} onAplicar={setFuentes} onClose={()=>setVerFuentes(false)}/>}
   </div>;
@@ -9383,7 +9460,7 @@ function JoFuentesModal({areas,fuenteDe,onAplicar,onClose}){
           {l.map(a=>{const f=fuenteDe(a.id);return <label key={a.id} className={`jo-chk${marc.has(a.id)?" on":""}`}>
             <input type="checkbox" checked={marc.has(a.id)} onChange={()=>tog(a.id)}/>
             <span style={{flex:1}}>{a.nombre}</span>
-            <span className={`jo-fp ${f}`} style={{cursor:"inherit"}}>{f==="p2"?"P2":"P1"}</span>
+            <span className={`jo-fp ${f}`} style={{cursor:"inherit"}}>{joPuestoLbl(f)}</span>
           </label>;})}
         </div>;})}
       </div>
@@ -9391,21 +9468,451 @@ function JoFuentesModal({areas,fuenteDe,onAplicar,onClose}){
     <div className="mf" style={{flexWrap:"wrap",alignItems:"center"}}>
       <span style={{fontSize:13,color:"var(--tx2)"}}>{marc.size} tildada{marc.size===1?"":"s"} →</span>
       <button className="bsm" style={{padding:"8px 12px",color:"var(--acc)",borderColor:"rgba(245,158,11,.5)",opacity:marc.size?1:.4}} disabled={!marc.size} onClick={()=>aplicar("p1")}>🚪 Puesto 1 · en el predio</button>
-      <button className="bsm" style={{padding:"8px 12px",color:"#A78BFA",borderColor:"rgba(167,139,250,.55)",opacity:marc.size?1:.4}} disabled={!marc.size} onClick={()=>aplicar("p2")}>⛰️ Puesto 2 · subió al chalet</button>
+      <button className="bsm" style={{padding:"8px 12px",color:"#A78BFA",borderColor:"rgba(167,139,250,.55)",opacity:marc.size?1:.4}} disabled={!marc.size} onClick={()=>aplicar("p2")}>⛰️ Puesto 3 · estuvo en el chalet</button>
       <button className="bcanc" style={{marginLeft:"auto"}} onClick={onClose}>Listo</button>
     </div>
   </div></div>;
 }
 
+// ─── SEGUIMIENTO DEL PERSONAL (Rev172) ────────────────────────────────────────
+// Idea de Joaquín Uzzo: cada día se marca en qué tarea trabajó cada persona propia (14 clasificaciones, 15 tareas) y a fin
+// de mes sale el % de cada una. Es independiente del resto: tablas y funciones propias en la base (obra.seg_*, SQL Rev172)
+// que solo LEEN las fichadas, las personas y las áreas. No usa ni modifica el parte diario ni los conteos.
+//  · Lista Chalet = fichó en Puesto 3 ese día; Predio = el resto. El pañolero puede pasar a alguien de lista.
+//  · La base nunca borra una tarea sola: si después aparece otra fichada, la fila queda para revisar.
+//  · "Copiar tareas anteriores": la última tarea de cada uno, hasta 2 días atrás, y solo para completar pendientes.
+const SEG_DESDE="2026-12-26"; // primer día (igual que obra._seg_desde() en la base)
+const SEG_LISTAS={predio:{t:"Predio",s:"Infraestructura, Campamento y Omega"},chalet:{t:"Chalet",s:"Ficharon en Puesto 3"}};
+const segOtra=(l)=>l==="chalet"?"predio":"chalet";
+const segGet=(fn,p)=>dbq(`rpc/${fn}?${new URLSearchParams(p)}`,{h:{"Accept":"application/json"}});
+const segError=(r)=>{
+  const t=JSON.stringify((r&&r.data)||"");
+  if(!r||r.data===null)return"Sin conexión.";
+  if(/PGRST202|Could not find the function/.test(t))return"Falta correr el SQL de la Rev172 en Supabase.";
+  if(/sin permiso/.test(t))return"Tu usuario no tiene permiso para el Seguimiento.";
+  if(/cambio de lista/.test(t))return"Otra persona la pasó recién a la otra lista.";
+  if(/no figura ese d/.test(t))return"Ya no figura en la lista de ese día.";
+  if(/fecha fuera de rango/.test(t))return"Ese día no se puede cargar.";
+  return(r.data&&r.data.message)||"Error de la base.";
+};
+const segDM=(iso)=>`${iso.slice(8,10)}/${iso.slice(5,7)}`;
+const segNom=(f)=>`${f.ape||""}, ${f.nom||""}`.replace(/^, |, $/g,"");
+const segPl=(n,s,p)=>`${n} ${n===1?s:p}`;
+const segResumen=(filas,lista)=>{
+  let asig=0,pend=0,ni=0;
+  filas.forEach(f=>{if(f.lista!==lista)return;if(f.ni)ni++;else if(f.tarea)asig++;else pend++;});
+  return{imp:asig+pend,asig,pend,ni};
+};
+const segSectores=(tareas)=>{const out=[];tareas.forEach(t=>{const u=out[out.length-1];if(u&&u.s===t.s)u.ts.push(t);else out.push({s:t.s,ts:[t]});});return out;};
+
+// Aviso "!" de la solapa: personas sin completar en días ya cerrados (hoy no cuenta: todavía se está cargando)
+let _segPend={at:0,n:0,dias:0};
+const SEG_SUBS=new Set();
+const segPendientes=async(forzar)=>{
+  if(!forzar&&Date.now()-_segPend.at<4*60000)return;
+  const ayer=cmdAddDays(today(),-1),d60=cmdAddDays(today(),-60);
+  if(ayer<SEG_DESDE)return;
+  const r=await segGet("seg_estado",{p_desde:d60<SEG_DESDE?SEG_DESDE:d60,p_hasta:ayer});
+  if(!r.ok||!Array.isArray(r.data))return;
+  const con=r.data.filter(x=>x.pend>0);
+  _segPend={at:Date.now(),n:con.reduce((s,x)=>s+x.pend,0),dias:new Set(con.map(x=>x.f)).size};
+  SEG_SUBS.forEach(f=>f(x=>x+1));
+};
+function SegBadge(){
+  const[,f]=useState(0);
+  useEffect(()=>{SEG_SUBS.add(f);segPendientes();const off=cadaVisible(()=>segPendientes(true),5*60000);return()=>{SEG_SUBS.delete(f);off();};},[]);
+  return _segPend.n>0?<span className="seg-bad" title={`${segPl(_segPend.n,"persona","personas")} sin completar en ${segPl(_segPend.dias,"día anterior","días anteriores")}`}>!</span>:null;
+}
+
+function SegCalendario({mes,setMes,fecha,setFecha,estado}){
+  const hoy=today(),[y,m]=mes.split("-").map(Number);
+  const n=new Date(y,m,0).getDate(),off=(new Date(y,m-1,1).getDay()+6)%7;
+  const mover=(k)=>{const d=new Date(y,m-1+k,1);setMes(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`);};
+  const min=mes<=SEG_DESDE.slice(0,7),max=mes>=hoy.slice(0,7);
+  return <div className="seg-cal">
+    <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8,maxWidth:360}}>
+      <button className="bsm" disabled={min} onClick={()=>mover(-1)} style={{opacity:min?.3:1}} aria-label="Mes anterior">‹</button>
+      <div style={{flex:1,textAlign:"center",fontFamily:"var(--fh)",fontWeight:700,fontSize:17}}>{cap1(new Date(y,m-1,1).toLocaleDateString("es-AR",{month:"long",year:"numeric"}))}</div>
+      <button className="bsm" disabled={max} onClick={()=>mover(1)} style={{opacity:max?.3:1}} aria-label="Mes siguiente">›</button>
+    </div>
+    <div className="jo-cal">
+      {["L","M","M","J","V","S","D"].map((x,i)=><div key={i} className="jo-dow">{x}</div>)}
+      {Array.from({length:off}).map((_,i)=><div key={"e"+i}/>)}
+      {Array.from({length:n}).map((_,i)=>{
+        const iso=`${mes}-${String(i+1).padStart(2,"0")}`,ok=iso>=SEG_DESDE&&iso<=hoy,e=ok&&estado[iso];
+        const imp=e?e.predio.imp+e.chalet.imp:0,pend=e?e.predio.pend+e.chalet.pend:0,hay=e&&imp+e.predio.ni+e.chalet.ni>0;
+        const cl=!hay?"":pend===0?"ok":iso===hoy?"cu":"pe";
+        return <button key={iso} className={`jo-day ${cl}${iso===fecha?" on":""}${iso===hoy?" hoy":""}`} disabled={!ok} onClick={()=>setFecha(iso)}
+          title={!ok?(iso>hoy?"Día futuro":"Antes del inicio del seguimiento"):!hay?"Sin registros":pend?`${segPl(pend,"pendiente","pendientes")} de ${imp}${iso===hoy?" (día en curso)":""}`:"Completo"}>
+          <div>{i+1}</div><div className="jo-dh">{hay?`${imp}${cl==="ok"?" ✓":cl==="pe"?" !":""}`:""}</div>
+        </button>;
+      })}
+    </div>
+    <div style={{fontSize:11,color:"var(--tx3)",marginTop:8,lineHeight:1.6}}>El número es el personal a imputar. <span style={{color:"var(--gr)"}}>✓ completo</span> · <span style={{color:"var(--acc)"}}>! incompleto</span> · <span style={{color:"#60A5FA"}}>hoy, en curso</span></div>
+  </div>;
+}
+
+// + Agregar personal: gente que trabajó sin fichar (sereno, Omega)
+function SegAgregar({fecha,onClose,onListo}){
+  const[l,setL]=useState(null);const[err,setErr]=useState("");
+  const[q,setQ]=useState("");const[sel,setSel]=useState(()=>new Set());const[busy,setBusy]=useState(false);
+  useEffect(()=>{segGet("seg_candidatos",{p_fecha:fecha}).then(r=>{if(r.ok&&Array.isArray(r.data))setL(r.data);else setErr(segError(r));});},[]);
+  const ws=joNorm(q).split(" ").filter(Boolean);
+  const vis=(l||[]).filter(p=>{const s=joNorm(`${p.ape} ${p.nom} ${p.dni} ${p.area}`);return ws.every(w=>s.includes(w));});
+  const tog=(id)=>setSel(p=>{const n=new Set(p);n.has(id)?n.delete(id):n.add(id);return n;});
+  const ok=async()=>{setBusy(true);setErr("");const r=await db.rpc("seg_agregar",{p_fecha:fecha,p_personas:[...sel]});setBusy(false);if(r.ok)onListo(Number(r.data)||0);else setErr("No se agregó a nadie. "+segError(r));};
+  return <div className="mo"><div className="md">
+    <div className="mh"><div className="mt">Agregar personal · {joDiaLbl(fecha)}</div><button className="mc" onClick={onClose}>x</button></div>
+    <div className="mb">
+      <div style={{fontSize:12,color:"var(--tx2)",marginBottom:10,lineHeight:1.5}}>Para quien trabajó ese día sin fichar, como el sereno o la gente de Omega. Queda en Predio, pendiente de tarea. No carga ninguna fichada.</div>
+      <input className="fi" style={{width:"100%",marginBottom:8}} placeholder="Buscar por apellido, nombre o DNI" value={q} onChange={e=>setQ(e.target.value)} autoFocus/>
+      {err&&<div className="err">{err}</div>}
+      {!l&&!err&&<Spin/>}
+      {l&&<div className="jo-scroll" style={{maxHeight:"46vh"}}>
+        {vis.slice(0,80).map(p=><label key={p.id} className={`jo-chk${sel.has(p.id)?" on":""}`} style={{opacity:p.ya?.5:1,cursor:p.ya?"default":"pointer"}}>
+          <input type="checkbox" disabled={!!p.ya} checked={sel.has(p.id)} onChange={()=>tog(p.id)}/>
+          <span style={{flex:1}}>{segNom(p)}<span style={{fontSize:11,color:"var(--tx3)"}}> · {p.dni} · {p.area}</span></span>
+          {p.ya&&<span style={{fontSize:11,color:"var(--tx2)"}}>ya está en {SEG_LISTAS[p.ya].t}</span>}
+        </label>)}
+        {vis.length>80&&<div style={{padding:8,fontSize:11,color:"var(--tx3)",textAlign:"center"}}>Hay {vis.length-80} más: escribí parte del nombre o del DNI.</div>}
+        {!vis.length&&<div style={{padding:16,fontSize:13,color:"var(--tx2)",textAlign:"center"}}>Nadie de las 14 clasificaciones coincide con la búsqueda.</div>}
+      </div>}
+    </div>
+    <div className="mf"><button className="bcanc" onClick={onClose}>Cancelar</button><button className="badd" disabled={!sel.size||busy} style={{opacity:!sel.size||busy?.5:1}} onClick={ok}>{busy?"Agregando…":`Agregar${sel.size?` (${sel.size})`:""}`}</button></div>
+  </div></div>;
+}
+
+// Copia: agregados a mano en los días anteriores que hoy no figuran
+function SegConfirmarManuales({previa,nomTarea,onCopiar,onClose}){
+  const[sel,setSel]=useState(()=>new Set());
+  const tog=(id)=>setSel(p=>{const n=new Set(p);n.has(id)?n.delete(id):n.add(id);return n;});
+  return <div className="mo"><div className="md">
+    <div className="mh"><div className="mt">Agregados a mano</div><button className="mc" onClick={onClose}>x</button></div>
+    <div className="mb">
+      <div style={{fontSize:13,color:"var(--tx2)",marginBottom:10,lineHeight:1.5}}>Estas personas se agregaron a mano en los días anteriores y hoy todavía no figuran. Tildá a quienes también trabajaron hoy.</div>
+      <div className="jo-scroll" style={{maxHeight:"46vh"}}>{previa.manuales.map(p=><label key={p.id} className={`jo-chk${sel.has(p.id)?" on":""}`}>
+        <input type="checkbox" checked={sel.has(p.id)} onChange={()=>tog(p.id)}/><span style={{flex:1}}>{segNom(p)}</span><span style={{fontSize:11,color:"var(--tx2)"}}>{nomTarea(p.tarea)} · {segDM(p.de)}</span>
+      </label>)}</div>
+    </div>
+    <div className="mf"><button className="bcanc" onClick={()=>onCopiar([])}>Omitir</button><button className="badd" disabled={!sel.size} style={{opacity:sel.size?1:.5}} onClick={()=>onCopiar([...sel])}>Confirmar y copiar</button></div>
+  </div></div>;
+}
+
+// ── Informes ──
+// % = días en la tarea ÷ días con tarea de esa persona en el período ("No imputar" y pendientes quedan afuera)
+const segCalcular=(inf)=>{
+  const porP={},porA={},dias={};
+  const sumar=(o,k,t)=>{const x=o[k]||(o[k]={j:0,t:{}});x.j++;x.t[t]=(x.t[t]||0)+1;};
+  inf.cargas.forEach(([f,pid,t,area])=>{
+    (dias[pid]=dias[pid]||{})[f]=t;
+    if(t==="NI")return;
+    sumar(porP,pid,t);sumar(porA,area||"Sin clasificación",t);
+  });
+  const areas=[...inf.areas,...Object.keys(porA).filter(a=>!inf.areas.includes(a)).sort()];
+  return{porP,porA,dias,areas};
+};
+const segExcel=async(inf,desde,hasta)=>{
+  const XLSX=await joLoadXLSX(),wb=XLSX.utils.book_new(),c=segCalcular(inf),T=inf.tareas,S=segSectores(T);
+  const titulo=`SEGUIMIENTO DEL PERSONAL · ${cmdFmtDate(desde)} al ${cmdFmtDate(hasta)}`;
+  const hoja=(nom,filas,anchos,ini,pct,merges)=>{ // ini = columna donde arrancan las tareas; pct = filas con porcentaje
+    const ws=XLSX.utils.aoa_to_sheet(filas);
+    ws["!cols"]=anchos.map(w=>({wch:w}));ws["!merges"]=merges||[];
+    filas.forEach((f,r)=>{if(pct&&pct(r))for(let k=ini;k<f.length;k++){const x=ws[XLSX.utils.encode_cell({r,c:k})];if(x&&x.t==="n")x.z="0.0%;-0.0%;";}});
+    XLSX.utils.book_append_sheet(wb,ws,nom);
+  };
+  const cab=(ini)=>{const m=[];let k=ini;const f=[];S.forEach(s=>{f.push(s.s.toUpperCase(),...s.ts.slice(1).map(()=>null));if(s.ts.length>1)m.push({s:{r:2,c:k},e:{r:2,c:k+s.ts.length-1}});k+=s.ts.length;});return{f,m};};
+  // 1) Como el Excel de siempre: una fila por persona y el % en cada tarea
+  const c1=cab(7),f1=[[titulo],[],[null,null,null,null,null,null,null,...c1.f],["N°","DNI","APELLIDO","NOMBRE","ÁREA","ROL","JORNADAS",...T.map(t=>t.n.toUpperCase())]];
+  inf.personas.forEach((p,i)=>{const x=c.porP[p.id]||{j:0,t:{}};f1.push([i+1,p.dni||"",p.ape||"",p.nom||"",p.area||"",p.rol||"",x.j,...T.map(t=>x.j?(x.t[t.c]||0)/x.j:0)]);});
+  hoja("Seguimiento",f1,[5,12,22,24,22,24,10,...T.map(()=>13)],7,r=>r>3,c1.m);
+  // 2) Por clasificación: jornadas y, al lado, el %
+  const n=T.length,f2=[[titulo],[],[null,null,...cab(2).f,...cab(2+n).f],["CLASIFICACIÓN","JORNADAS",...T.map(t=>t.n.toUpperCase()+" (jornadas)"),...T.map(t=>t.n.toUpperCase()+" (%)")]];
+  const tot={j:0,t:{}};
+  c.areas.forEach(a=>{const x=c.porA[a]||{j:0,t:{}};tot.j+=x.j;T.forEach(t=>{tot.t[t.c]=(tot.t[t.c]||0)+(x.t[t.c]||0);});
+    f2.push([a,x.j,...T.map(t=>x.t[t.c]||0),...T.map(t=>x.j?(x.t[t.c]||0)/x.j:0)]);});
+  f2.push(["TOTAL",tot.j,...T.map(t=>tot.t[t.c]||0),...T.map(t=>tot.j?(tot.t[t.c]||0)/tot.j:0)]);
+  hoja("Por clasificación",f2,[24,10,...T.map(()=>13),...T.map(()=>13)],2+n,r=>r>3,[...cab(2).m,...cab(2+n).m]);
+  // 3) Día por día
+  const ds=[];for(let d=desde;d<=hasta;d=cmdAddDays(d,1))ds.push(d);
+  const nt={NI:"No imputar"};T.forEach(t=>{nt[t.c]=`${t.s}: ${t.n}`;});
+  const f3=[[titulo],[],["DNI","APELLIDO","NOMBRE","ÁREA",...ds.map(segDM)]];
+  inf.personas.forEach(p=>{const x=c.dias[p.id]||{};f3.push([p.dni||"",p.ape||"",p.nom||"",p.area||"",...ds.map(d=>x[d]?nt[x[d]]||x[d]:"")]);});
+  hoja("Día por día",f3,[12,22,24,22,...ds.map(()=>24)]);
+  // 4) Lo que falta completar (si hay)
+  if(inf.pendientes.length)hoja("Pendientes",[["Días sin completar: estas personas no entran en los porcentajes"],[],["FECHA","LISTA","PERSONAS SIN TAREA"],...inf.pendientes.map(p=>[cmdFmtDate(p.f),SEG_LISTAS[p.l].t,p.n])],[14,12,22]);
+  XLSX.writeFile(wb,`Seguimiento del personal ${desde} al ${hasta}.xlsx`);
+};
+
+function SegPendientesModal({pend,onVolver,onIgual}){
+  return <div className="mo"><div className="md">
+    <div className="mh"><div className="mt">Registros pendientes</div><button className="mc" onClick={onVolver}>x</button></div>
+    <div className="mb">
+      <div style={{fontSize:13,color:"var(--tx2)",marginBottom:10}}>El período tiene días sin completar. Esas personas no entran en los porcentajes.</div>
+      <div className="tw" style={{maxHeight:"44vh"}}><table style={{minWidth:0}}><thead><tr><th>Fecha</th><th>Lista</th><th>Pendientes</th></tr></thead>
+        <tbody>{pend.map((p,i)=><tr key={i}><td className="mn">{cmdFmtDate(p.f)}</td><td>{SEG_LISTAS[p.l].t}</td><td className="mn">{p.n}</td></tr>)}</tbody></table></div>
+    </div>
+    <div className="mf"><button className="bcanc" onClick={onVolver}>Volver</button><button className="badd" onClick={onIgual}>Descargar igual</button></div>
+  </div></div>;
+}
+
+function SegResumenModal({inf,desde,hasta,onClose}){
+  const[pct,setPct]=useState(true);const[ab,setAb]=useState(null);
+  const c=useMemo(()=>segCalcular(inf),[inf]);
+  const T=inf.tareas,S=segSectores(T),nPend=inf.pendientes.reduce((s,p)=>s+p.n,0);
+  const val=(x,t)=>{const v=x.t[t]||0;if(!v)return<span style={{color:"var(--tx3)"}}>–</span>;return pct?`${(v/x.j*100).toLocaleString("es-AR",{maximumFractionDigits:1})}%`:v;};
+  const vacio={j:0,t:{}};
+  const tot=Object.values(c.porA).reduce((s,x)=>{s.j+=x.j;Object.entries(x.t).forEach(([k,v])=>{s.t[k]=(s.t[k]||0)+v;});return s;},{j:0,t:{}});
+  const areaDe=(p)=>p.area||"Sin clasificación";
+  return <div className="mo"><div className="md md-lg" style={{maxWidth:1240,width:"96vw"}}>
+    <div className="mh"><div className="mt">Resumen por clasificación · {segDM(desde)} al {segDM(hasta)}</div><button className="mc" onClick={onClose}>x</button></div>
+    <div className="mb">
+      <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:10}}>
+        <div className="jo-tabs" style={{marginBottom:0}}><button className={`jo-tab${pct?" on":""}`} onClick={()=>setPct(true)}>Porcentaje</button><button className={`jo-tab${pct?"":" on"}`} onClick={()=>setPct(false)}>Jornadas</button></div>
+        <span style={{fontSize:12,color:"var(--tx2)"}}>Tocá una clasificación para ver a cada persona.</span>
+      </div>
+      {nPend>0&&<div className="warn" style={{fontSize:12}}>⚠ Hay {segPl(nPend,"registro pendiente","registros pendientes")} en el período. No {nPend===1?"entra":"entran"} en el cálculo.</div>}
+      {!tot.j?<div style={{padding:20,textAlign:"center",color:"var(--tx2)"}}>No hay tareas cargadas en ese período.</div>
+      :<div className="tw" style={{maxHeight:"62vh"}}><table className="seg-r">
+        <thead><tr><th></th><th></th>{S.map(s=><th key={s.s} colSpan={s.ts.length} style={{borderLeft:"2px solid var(--bd)",color:"var(--tx)"}}>{s.s}</th>)}</tr>
+          <tr><th>Clasificación</th><th>Jornadas</th>{S.map(s=>s.ts.map((t,i)=><th key={t.c} style={i?{}:{borderLeft:"2px solid var(--bd)"}}>{t.n}</th>))}</tr></thead>
+        <tbody>{c.areas.map(a=>{const x=c.porA[a]||vacio,abierta=ab===a;
+          return <React.Fragment key={a}>
+            <tr style={{cursor:"pointer"}} onClick={()=>setAb(abierta?null:a)}><td>{abierta?"▾":"▸"} {a}</td><td>{x.j}</td>{T.map(t=><td key={t.c}>{val(x,t.c)}</td>)}</tr>
+            {abierta&&inf.personas.filter(p=>areaDe(p)===a).map(p=>{const y=c.porP[p.id]||vacio;return <tr key={p.id} className="det"><td style={{paddingLeft:26}}>{segNom(p)}</td><td>{y.j}</td>{T.map(t=><td key={t.c}>{val(y,t.c)}</td>)}</tr>;})}
+          </React.Fragment>;})}
+          <tr><td style={{fontWeight:700}}>Total</td><td style={{fontWeight:700}}>{tot.j}</td>{T.map(t=><td key={t.c} style={{fontWeight:700}}>{val(tot,t.c)}</td>)}</tr>
+        </tbody></table></div>}
+    </div>
+    <div className="mf"><button className="bcanc" onClick={onClose}>Cerrar</button></div>
+  </div></div>;
+}
+
+function SegInformes(){
+  const hoy=today(),ini=hoy.slice(0,8)+"01";
+  const[desde,setDesde]=useState(ini<SEG_DESDE?SEG_DESDE:ini);const[hasta,setHasta]=useState(hoy);
+  const[busy,setBusy]=useState("");const[err,setErr]=useState("");
+  const[avisa,setAvisa]=useState(null);const[res,setRes]=useState(null);
+  const mal=!desde||!hasta||desde>hasta;
+  const traer=async(k)=>{setBusy(k);setErr("");const r=await segGet("seg_informe",{p_desde:desde,p_hasta:hasta});setBusy("");if(!r.ok||!r.data||!r.data.personas){setErr(segError(r));return null;}return r.data;};
+  const bajar=async(inf)=>{setAvisa(null);setBusy("x");try{await segExcel(inf,desde,hasta);}catch(e){setErr("No se pudo generar el Excel: "+((e&&e.message)||e));}setBusy("");};
+  const pedir=async()=>{const inf=await traer("x");if(!inf)return;if(inf.pendientes.length)setAvisa(inf);else bajar(inf);};
+  return <div className="jo-wrap" style={{flex:"1 1 250px"}}>
+    <div className="jo-h">3 · Informes</div>
+    <div className="row2" style={{gap:8}}>
+      <div className="f" style={{marginBottom:10}}><label>Desde</label><input type="date" min={SEG_DESDE} max={hoy} value={desde} onChange={e=>setDesde(e.target.value)}/></div>
+      <div className="f" style={{marginBottom:10}}><label>Hasta</label><input type="date" min={SEG_DESDE} max={hoy} value={hasta} onChange={e=>setHasta(e.target.value)}/></div>
+    </div>
+    <button className="badd" style={{width:"100%",marginBottom:8,opacity:mal||busy?.5:1}} disabled={mal||!!busy} onClick={pedir}>{busy==="x"?"Generando…":"⬇️ Descargar seguimiento (.xlsx)"}</button>
+    <button className="bsm" style={{width:"100%",padding:"9px 12px",fontSize:13,opacity:mal||busy?.5:1}} disabled={mal||!!busy} onClick={async()=>{const inf=await traer("r");if(inf)setRes(inf);}}>{busy==="r"?"Cargando…":"Ver resumen por clasificación"}</button>
+    {err&&<div className="err" style={{marginTop:10,marginBottom:0}}>{err}</div>}
+    <div style={{fontSize:11,color:"var(--tx3)",marginTop:10,lineHeight:1.5}}>Todo el personal de las 14 clasificaciones, con el porcentaje de días en cada tarea. No depende del día ni de la lista elegidos.</div>
+    {avisa&&<SegPendientesModal pend={avisa.pendientes} onVolver={()=>setAvisa(null)} onIgual={()=>bajar(avisa)}/>}
+    {res&&<SegResumenModal inf={res} desde={desde} hasta={hasta} onClose={()=>setRes(null)}/>}
+  </div>;
+}
+
+const SegChk=({f,on,gris,lbl,dis,click})=><button className={`seg-chk${gris?" g":""}`} role="checkbox" aria-checked={!!on} aria-label={`${segNom(f)}: ${lbl}`} title={lbl} disabled={dis} onClick={click}><i>{on?"✓":""}</i></button>;
+
+function SegPersonal({user}){
+  const[fecha,setFechaSt]=useState(today());
+  const[mes,setMes]=useState(today().slice(0,7));
+  const[lista,setLista]=useState(user&&user.seg_lista==="chalet"?"chalet":"predio");
+  const[dia,setDia]=useState(null);       // {fecha, filas, tareas, sin_area, areas}
+  const[err,setErr]=useState("");
+  const[estado,setEstado]=useState({});   // fecha → {predio:{imp,pend,ni}, chalet:{…}}
+  const[clas,setClas]=useState("");const[q,setQ]=useState("");const[solo,setSolo]=useState(false);
+  const[msg,setMsg]=useState(null);       // {t:"ok"|"er", x, undo}
+  const[busy,setBusy]=useState(()=>new Set());
+  const[copiando,setCopiando]=useState(false);
+  const[modal,setModal]=useState(null);   // {k:"agregar"} | {k:"manuales",previa} | {k:"revisar",f}
+  const enCurso=useRef(new Set()),pedido=useRef(0),fechaRef=useRef(fecha),tPend=useRef(null);
+  fechaRef.current=fecha;
+  const setFecha=(f)=>{if(f===fecha)return;setFechaSt(f);setDia(null);setMsg(null);setErr("");};
+
+  const cargarDia=useCallback(async(f,deFondo)=>{
+    if(deFondo&&enCurso.current.size)return;           // se está guardando algo: no pisar la pantalla
+    const n=++pedido.current;
+    const r=await segGet("seg_lista",{p_fecha:f});
+    if(n!==pedido.current||fechaRef.current!==f||(deFondo&&enCurso.current.size))return;
+    if(r.ok&&r.data&&r.data.filas){setDia(r.data);setErr("");}
+    else if(!deFondo)setErr(segError(r));
+  },[]);
+  const cargarMes=useCallback(async(m)=>{
+    const[y,mm]=m.split("-").map(Number),hoy=today();
+    let d0=`${m}-01`,d1=`${m}-${String(new Date(y,mm,0).getDate()).padStart(2,"0")}`;
+    if(d0<SEG_DESDE)d0=SEG_DESDE;if(d1>hoy)d1=hoy;
+    if(d0>d1)return;
+    const r=await segGet("seg_estado",{p_desde:d0,p_hasta:d1});
+    if(!r.ok||!Array.isArray(r.data))return;
+    const e={};r.data.forEach(x=>{(e[x.f]=e[x.f]||{predio:{imp:0,pend:0,ni:0},chalet:{imp:0,pend:0,ni:0}})[x.l]={imp:x.imp,pend:x.pend,ni:x.ni};});
+    setEstado(p=>({...p,...e}));
+  },[]);
+  useEffect(()=>{cargarDia(fecha);return cadaVisible(()=>cargarDia(fechaRef.current,true),60000);},[fecha,cargarDia]);
+  useEffect(()=>{cargarMes(mes);return cadaVisible(()=>cargarMes(mes),5*60000);},[mes,cargarMes]);
+  useEffect(()=>()=>clearTimeout(tPend.current),[]);
+  // El calendario usa lo que se ve en la tabla para el día abierto, así nunca se contradicen
+  useEffect(()=>{if(dia)setEstado(p=>({...p,[dia.fecha]:{predio:segResumen(dia.filas,"predio"),chalet:segResumen(dia.filas,"chalet")}}));},[dia]);
+
+  const poner=(f)=>setDia(d=>d&&{...d,filas:d.filas.some(x=>x.id===f.id)?d.filas.map(x=>x.id===f.id?f:x):[...d.filas,f]});
+  const sacar=(id)=>setDia(d=>d&&{...d,filas:d.filas.filter(x=>x.id!==id)});
+  const cambio=()=>{if(fecha<today()){clearTimeout(tPend.current);tPend.current=setTimeout(()=>segPendientes(true),2500);}};
+  const llamar=async(f,fn,params,previa)=>{   // guarda una persona; si falla, la fila vuelve a como estaba
+    if(enCurso.current.has(f.id))return null;
+    const marcar=(si)=>{si?enCurso.current.add(f.id):enCurso.current.delete(f.id);setBusy(new Set(enCurso.current));};
+    pedido.current++;                         // descarta una lectura de fondo que haya salido antes
+    marcar(true);setMsg(null);if(previa)poner(previa);
+    const r=await db.rpc(fn,{p_fecha:fecha,p_persona:f.id,...params});
+    marcar(false);
+    if(fechaRef.current!==fecha)return null;
+    if(!r.ok){
+      if(previa)poner(f);
+      if(!SIM_ACTIVO){const e=segError(r);setMsg({t:"er",x:`No se guardó ${segNom(f)}. ${e}`});if(/otra lista|Ya no figura/.test(e))cargarDia(fecha);}
+      return null;
+    }
+    if(r.data&&r.data.id)poner(r.data);else sacar(f.id);
+    cambio();
+    return r.data&&r.data.id?r.data:{};
+  };
+  const guardar=(f,accion,valor)=>llamar(f,"seg_guardar",{p_accion:accion,p_valor:valor||null},
+    accion==="tarea"?{...f,tarea:valor||null,ni:false}:accion==="no_imputar"?{...f,tarea:null,ni:valor==="si"}:null);
+
+  const T=(dia&&dia.tareas)||[],tPorC={};T.forEach(t=>{tPorC[t.c]=t;});
+  const nomTarea=(c)=>tPorC[c]?`${tPorC[c].s}: ${tPorC[c].n}`:c;
+  const pasar=async(f)=>{
+    const de=f.lista,a=segOtra(de),tenia=f.tarea;
+    if(tenia&&!confirm(`${segNom(f)} tiene cargado ${nomTarea(tenia)}.\n\nSi pasa a ${SEG_LISTAS[a].t}, esa tarea se quita y queda pendiente en la otra lista. ¿Pasarla?`))return;
+    const n=await guardar(f,"lista",a);
+    if(n&&n.id)setMsg({t:"ok",x:`${segNom(f)} pasó a ${SEG_LISTAS[a].t} y queda pendiente de tarea.`,undo:async()=>{const v=await guardar(n,"lista",de);if(v&&v.id&&tenia)await guardar(v,"tarea",tenia);}});
+  };
+  const quitar=async(f)=>{
+    if(!confirm(f.pre?`${segNom(f)} además fichó ese día: se quita la marca de agregada a mano, pero sigue en la lista. ¿Continuar?`:`¿Quitar a ${segNom(f)} del ${joDiaLbl(fecha)}?${f.tarea?" También se borra su tarea de ese día.":""}`))return;
+    const n=await llamar(f,"seg_quitar",{});if(n)setMsg({t:"ok",x:n.id?`${segNom(f)} sigue en la lista porque fichó ese día.`:`Se quitó a ${segNom(f)}.`});
+  };
+  const copiar=async(conf)=>{
+    setModal(null);setCopiando(true);setMsg(null);
+    if(!conf){
+      const p=await segGet("seg_previa",{p_fecha:fecha,p_lista:lista});
+      if(!p.ok||!p.data||!p.data.manuales){setCopiando(false);setMsg({t:"er",x:"No se pudo copiar. "+segError(p)});return;}
+      if(p.data.manuales.length){setCopiando(false);setModal({k:"manuales",previa:p.data});return;}
+      if(!p.data.copiar){setCopiando(false);setMsg({t:"ok",x:"No hay tareas para copiar: nadie de los pendientes tuvo tarea en esta lista en los 2 días anteriores."});return;}
+    }
+    const r=await db.rpc("seg_copiar",{p_fecha:fecha,p_lista:lista,p_confirmados:conf||[]});
+    setCopiando(false);
+    if(!r.ok){if(!SIM_ACTIVO)setMsg({t:"er",x:"No se pudo copiar. "+segError(r)});return;}
+    const ds=Object.entries(r.data.dias||{}).sort((a,b)=>a[0]<b[0]?1:-1),n=ds.reduce((s,x)=>s+x[1],0);
+    setMsg({t:"ok",x:n?`Se ${n===1?"copió 1 tarea":`copiaron ${n} tareas`} (${ds.map(([d,k])=>`${k} del ${segDM(d)}`).join(", ")}). ${r.data.pendientes?`Quedan ${segPl(r.data.pendientes,"pendiente","pendientes")}.`:"No quedan pendientes."}`:"No se copió ninguna tarea."});
+    cargarDia(fecha);cambio();
+  };
+
+  const filas=useMemo(()=>((dia&&dia.filas)||[]).slice().sort((a,b)=>segNom(a).localeCompare(segNom(b),"es")),[dia]);
+  const dl=filas.filter(f=>f.lista===lista),k=segResumen(filas,lista),kk={predio:segResumen(filas,"predio"),chalet:segResumen(filas,"chalet")};
+  const clases=[...new Map(dl.map(f=>[f.area||"Sin clasificación",f.ord])).entries()].sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+  const ws=joNorm(q).split(" ").filter(Boolean);
+  const vis=dl.filter(f=>(!clas||(f.area||"Sin clasificación")===clas)&&(!solo||(!f.tarea&&!f.ni)||busy.has(f.id))&&(!ws.length||(()=>{const s=joNorm(`${f.ape} ${f.nom} ${f.dni}`);return ws.every(w=>s.includes(w));})()));
+  const S=segSectores(T.filter(t=>t.l===lista));
+  const av=k.imp?k.asig/k.imp*100:null;
+  const cambiarLista=(l)=>{setLista(l);setClas("");setMsg(null);};
+  const chips=(f)=><>
+    {f.rev&&<button className="seg-ch rev" onClick={()=>setModal({k:"revisar",f})} title="La fichada de ese día corresponde a la otra lista">⚠ revisar</button>}
+    {f.man&&<button className="seg-ch" onClick={()=>quitar(f)} title={`Agregada a mano${f.por?" ("+f.por+")":""}. Tocá para quitarla.`}>M ✕</button>}
+    {f.fija&&<span className="seg-ch az" title={`Pasada a esta lista a mano${f.por?" por "+f.por:""}`}>↔ pasada a mano</span>}
+    {lista==="predio"&&f.p2&&!f.p3&&<span className="seg-ch" title="Pasó por Puesto 2 y no fichó en Puesto 3. Si trabajó en el chalet, pasala a Chalet.">subió P2, sin P3</span>}
+    {f.pre&&!f.n&&f.ult&&<span className="seg-ch" title="Figura adentro porque no fichó la salida por Puesto 1">sin fichar desde {joFechaHora(f.ult).slice(0,5)}</span>}
+    {!f.pre&&!f.man&&<span className="seg-ch">sin fichada</span>}
+    {f.franco&&<span className="seg-ch" title="En el Radar figura de franco ese día">franco (Radar)</span>}
+  </>;
+
+  return <div>
+    <div className="ph2">
+      <div className="ptit">Seguimiento del <span>personal</span></div>
+      <button className="bsm" onClick={()=>{cargarDia(fecha);cargarMes(mes);segPendientes(true);}}>🔄 Actualizar</button>
+    </div>
+    <div className="seg-top">
+      <div className="jo-wrap" style={{flex:"1 1 430px"}}>
+        <div className="jo-h">1 · Días</div>
+        <div style={{display:"flex",gap:16,flexWrap:"wrap"}}>
+          <div style={{flex:"1 1 270px",maxWidth:360}}><SegCalendario mes={mes} setMes={setMes} fecha={fecha} setFecha={setFecha} estado={estado}/></div>
+          <div style={{flex:"1 1 150px"}}>
+            <div style={{fontFamily:"var(--fh)",fontSize:17,fontWeight:700,marginBottom:8}}>{cap1(joDiaLbl(fecha))}</div>
+            {Object.keys(SEG_LISTAS).map(l=>{const x=kk[l];return <button key={l} className={`seg-est${l===lista?" on":""}`} onClick={()=>cambiarLista(l)}>{SEG_LISTAS[l].t}
+              <b style={{color:!dia?"var(--tx3)":x.pend?"var(--acc)":x.imp+x.ni?"var(--gr)":"var(--tx3)"}}>{!dia?"…":x.pend?segPl(x.pend,"pendiente","pendientes"):x.imp+x.ni?"✓ Completo":"Sin personal"}</b></button>;})}
+          </div>
+        </div>
+      </div>
+      <div className="jo-wrap" style={{flex:"1 1 280px"}}>
+        <div className="jo-h">2 · Lista y filtros</div>
+        <div className="seg-lis">{Object.entries(SEG_LISTAS).map(([l,x])=><button key={l} className={`seg-lb${l===lista?" on":""}`} aria-pressed={l===lista} onClick={()=>cambiarLista(l)}><b>{x.t}</b>{x.s}</button>)}</div>
+        <div className="f" style={{marginBottom:10}}><label>Clasificación</label><select value={clas} onChange={e=>setClas(e.target.value)}><option value="">Todas las clasificaciones</option>{clases.map(c=><option key={c} value={c}>{c}</option>)}</select></div>
+        <div className="f" style={{marginBottom:0}}><label>Buscar persona</label><input placeholder="Apellido, nombre o DNI" value={q} onChange={e=>setQ(e.target.value)}/></div>
+      </div>
+      <SegInformes/>
+    </div>
+
+    <div className="jo-wrap">
+      <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:12}}>
+        <div style={{fontFamily:"var(--fh)",fontSize:20,fontWeight:800,textTransform:"uppercase",letterSpacing:".03em"}}>Registro diario · <span style={{color:"var(--acc)"}}>{SEG_LISTAS[lista].t}</span> <span style={{fontSize:14,color:"var(--tx2)",fontWeight:600}}>{joDiaLbl(fecha)}</span></div>
+        <div style={{marginLeft:"auto",display:"flex",gap:8,flexWrap:"wrap"}}>
+          <button className="bsm" style={{padding:"8px 14px",fontSize:13}} disabled={!dia||copiando||!k.pend&&lista==="chalet"} onClick={()=>copiar()} title="Completa los pendientes con la última tarea de cada persona, hasta 2 días atrás. No cambia lo que ya está cargado.">{copiando?"Copiando…":"Copiar tareas anteriores"}</button>
+          {lista==="predio"&&<button className="badd" disabled={!dia} onClick={()=>setModal({k:"agregar"})}>+ Agregar personal</button>}
+        </div>
+      </div>
+      {msg&&<div className={`seg-msg ${msg.t}`} role="status"><span style={{flex:1,minWidth:200}}>{msg.x}</span>{msg.undo&&<button className="bsm" onClick={()=>{const u=msg.undo;setMsg(null);u();}}>Deshacer</button>}<button className="bsm" onClick={()=>setMsg(null)} aria-label="Cerrar aviso">✕</button></div>}
+      {err&&<div className="err">{err} <button className="bsm" onClick={()=>{setErr("");cargarDia(fecha);}}>Reintentar</button></div>}
+      {!dia&&!err&&<Spin t="Leyendo el personal del día…"/>}
+      {dia&&<>
+        {dia.areas<14&&<div className="warn" style={{fontSize:12}}>⚠ {segPl(14-dia.areas,"clasificación de las 14 no está vinculada","clasificaciones de las 14 no están vinculadas")}: esa gente no aparece. Un admin tiene que revisar el control del SQL de la Rev172.</div>}
+        {dia.sin_area.length>0&&<div className="warn" style={{fontSize:12,lineHeight:1.6}}>⚠ {segPl(dia.sin_area.length,"persona de OyS fichó","personas de OyS ficharon")} ese día y no {dia.sin_area.length===1?"tiene":"tienen"} área asignada, así que no {dia.sin_area.length===1?"aparece":"aparecen"} acá: {dia.sin_area.join(" · ")}. {user.rol==="panol"?"Avisale a un sobrestante para que le asigne el área.":"Se asigna en Parte diario → Áreas o subcontratos."}</div>}
+        <div className="seg-kpi">
+          <div className="seg-k"><b>{k.imp}</b><span>A imputar</span></div>
+          <div className="seg-k"><b style={{color:"var(--gr)"}}>{k.asig}</b><span>Asignados</span></div>
+          <div className="seg-k"><b style={{color:k.pend?"var(--acc)":"var(--tx3)"}}>{k.pend}</b><span>Pendientes</span></div>
+          <div className="seg-k"><b style={{color:"var(--tx2)"}}>{k.ni}</b><span>No imputar</span></div>
+          <div className="seg-bar"><span style={{fontSize:12,color:"var(--tx2)"}}>Avance: <b style={{color:"var(--tx)"}}>{av===null?"—":av.toLocaleString("es-AR",{maximumFractionDigits:1})+" %"}</b></span><div style={{marginTop:5}}><i style={{width:`${av||0}%`}}/></div></div>
+          <label style={{display:"flex",alignItems:"center",gap:7,fontSize:13,color:"var(--tx2)",cursor:"pointer"}}><input type="checkbox" checked={solo} onChange={e=>setSolo(e.target.checked)}/> Mostrar solo pendientes</label>
+        </div>
+        {!vis.length?<div style={{padding:"22px 10px",textAlign:"center",color:"var(--tx2)",fontSize:14}}>{!dl.length?`Nadie de las 14 clasificaciones figura en ${SEG_LISTAS[lista].t} ese día.`:solo&&!k.pend?"Sin imputaciones pendientes.":"Nadie coincide con los filtros."}</div>
+        :<div className="seg-tw"><table className="seg-t">
+          <thead>
+            <tr><th className="s0" rowSpan={2} aria-label="Estado"></th><th className="s1" rowSpan={2}>Área</th><th className="s2" rowSpan={2}>Rol</th><th className="s3" rowSpan={2}>DNI</th><th className="s4" rowSpan={2}>Apellido y nombre</th>
+              {S.map(s=><th key={s.s} className="sec" colSpan={s.ts.length}>{s.s}</th>)}<th className="tar b" rowSpan={2}>No imputar</th><th className="b" rowSpan={2} style={{textAlign:"center"}}>Lista</th></tr>
+            <tr>{S.map(s=>s.ts.map((t,i)=><th key={t.c} className={`tar${i?"":" b"}`}>{t.n}</th>))}</tr>
+          </thead>
+          <tbody>{vis.map(f=>{const pe=!f.tarea&&!f.ni;return <tr key={f.id} className={`${pe?"pe":f.ni?"ni":""}${busy.has(f.id)?" bu":""}`}>
+            <td className="s0">{pe?<span title="Pendiente de tarea">!</span>:""}</td>
+            <td className="s1" title={f.area||""}>{f.area||"—"}</td><td className="s2" title={f.rol||""}>{f.rol||"—"}</td><td className="s3">{f.dni}</td>
+            <td className="s4"><div className="seg-nom">{segNom(f)}</div><div>{chips(f)}</div></td>
+            {S.map(s=>s.ts.map((t,i)=><td key={t.c} className={`c${i?"":" b"}`}><SegChk f={f} dis={busy.has(f.id)} on={f.tarea===t.c} lbl={`${t.s}: ${t.n}`} click={()=>guardar(f,"tarea",f.tarea===t.c?null:t.c)}/></td>))}
+            <td className="c b"><SegChk f={f} dis={busy.has(f.id)} on={f.ni} gris lbl="No imputar" click={()=>guardar(f,"no_imputar",f.ni?"no":"si")}/></td>
+            <td className="b" style={{textAlign:"center"}}><button className="bsm" style={{whiteSpace:"nowrap"}} disabled={busy.has(f.id)} onClick={()=>pasar(f)} title={`Pasar a la lista de ${SEG_LISTAS[segOtra(lista)].t}`}>→ {SEG_LISTAS[segOtra(lista)].t}</button></td>
+          </tr>;})}</tbody>
+        </table></div>}
+      </>}
+    </div>
+    {modal&&modal.k==="agregar"&&<SegAgregar fecha={fecha} onClose={()=>setModal(null)} onListo={(n)=>{setModal(null);setMsg({t:"ok",x:n?`Se ${n===1?"agregó 1 persona":`agregaron ${n} personas`} a Predio.`:"No se agregó a nadie: ya figuraban ese día."});cargarDia(fecha);cambio();}}/>}
+    {modal&&modal.k==="manuales"&&<SegConfirmarManuales previa={modal.previa} nomTarea={nomTarea} onCopiar={copiar} onClose={()=>setModal(null)}/>}
+    {modal&&modal.k==="revisar"&&(()=>{const f=modal.f,otra=segOtra(f.lista);return <div className="mo"><div className="md">
+      <div className="mh"><div className="mt">Revisar a {segNom(f)}</div><button className="mc" onClick={()=>setModal(null)}>x</button></div>
+      <div className="mb" style={{fontSize:14,lineHeight:1.6}}>
+        Está en <b>{SEG_LISTAS[f.lista].t}</b> con <b>{f.ni?"No imputar":nomTarea(f.tarea)}</b>, pero {f.p3?<>ese día fichó en <b>Puesto 3 a las {joHora(f.p3)}</b>.</>:<>ya no figura ninguna fichada suya en Puesto 3 ese día.</>} ¿Dónde se imputa?
+      </div>
+      <div className="mf" style={{flexWrap:"wrap"}}>
+        <button className="bcanc" onClick={()=>{setModal(null);guardar(f,"confirmar");}}>Dejar como está</button>
+        <button className="badd" onClick={async()=>{setModal(null);const n=await guardar(f,"lista",otra);if(n)setMsg({t:"ok",x:`${segNom(f)} pasó a ${SEG_LISTAS[otra].t} y queda pendiente de tarea.`});}}>Pasar a {SEG_LISTAS[otra].t}</button>
+      </div>
+    </div></div>;})()}
+  </div>;
+}
+
 // Rev114: "Parte diario" es un subreporte de Reportes JO con dos partes: Áreas o subcontratos y Generar parte diario.
+// Rev172: se suma la solapa Seguimiento del personal (función aparte, no cambia las otras dos).
 function JoParteDiarioSec({user}){
-  const[sub,setSub]=useState(()=>{try{return localStorage.getItem("jo_sub")==="areas"?"areas":"gen";}catch(e){return"gen";}});
+  const[sub,setSub]=useState(()=>{try{return (k=>k==="areas"||k==="seg"?k:"gen")(localStorage.getItem("jo_sub"));}catch(e){return"gen";}});
   const ir=(k)=>{setSub(k);try{localStorage.setItem("jo_sub",k);}catch(e){}};
   return <div>
-    <div className="jo-sub">{[["areas","Áreas o subcontratos"],["gen","Generar parte diario"]].map(([k,l])=><button key={k} className={`jo-subb${sub===k?" on":""}`} onClick={()=>ir(k)}>{l}</button>)}</div>
+    <div className="jo-sub">{[["areas","Áreas o subcontratos"],["seg","Seguimiento del personal"],["gen","Generar parte diario"]].map(([k,l])=><button key={k} className={`jo-subb${sub===k?" on":""}`} onClick={()=>ir(k)}>{l}{k==="seg"&&<SegBadge/>}</button>)}</div>
     {/* Rev141: el aviso de quienes pasaron por P1 sin área aparece solo acá (antes en toda la app) */}
     {sub==="gen"&&user&&user.rol==="sobrestante"&&<div style={{marginBottom:12}}><CmdErrBoundary><JoAvisoSinArea user={user}/></CmdErrBoundary></div>}
-    {sub==="areas"?<JoAreas user={user}/>:<JoParteDiario user={user}/>}
+    {sub==="areas"?<JoAreas user={user}/>:sub==="seg"?<CmdErrBoundary><SegPersonal user={user}/></CmdErrBoundary>:<JoParteDiario user={user}/>}
   </div>;
 }
 
@@ -9835,15 +10342,16 @@ const SIM_ROLES=[
   {rol:"logistica",t:"Logística"},{rol:"sh",t:"S&H Campamento"},{rol:"sh",sh_area:"documentacion",t:"S&H Documentación"},{rol:"cp",t:"Control de personal (CP)"},
   {rol:"puesto",puesto_nombre:"Puesto 1",t:"Puesto 1"},{rol:"puesto",puesto_nombre:"Puesto 2",t:"Puesto 2"},{rol:"puesto",puesto_nombre:"Puesto 3",t:"Puesto 3"},
   {rol:"cocina_campamento",t:"Cocina campamento"},{rol:"cocina_chalet",t:"Cocina chalet"},{rol:"admin_viandas",t:"Admin viandas (Lagunas)"},
+  {rol:"panol",seg_lista:"predio",t:"Pañol Campamento"},{rol:"panol",seg_lista:"chalet",t:"Pañol Chalet"}, // Rev172
 ];
-const simLbl=(x)=>x?(x.rol==="puesto"?x.puesto_nombre:(SIM_ROLES.find(r=>r.rol===x.rol&&(r.sh_area||null)===(x.sh_area||null))||{t:x.rol}).t):"";
+const simLbl=(x)=>x?(x.rol==="puesto"?x.puesto_nombre:(SIM_ROLES.find(r=>r.rol===x.rol&&(r.sh_area||null)===(x.sh_area||null)&&(r.seg_lista||null)===(x.seg_lista||null))||{t:x.rol}).t):"";
 function VerComoModal({actual,onElegir,onClose}){
   return <div className="mo"><div className="md">
     <div className="mh"><div className="mt">👁 Ver la app como…</div><button className="mc" onClick={onClose}>x</button></div>
     <div className="mb">
       <div style={{fontSize:13,color:"var(--tx2)",marginBottom:12,lineHeight:1.5}}>Elegí un rol y la app se muestra como la ve ese usuario: las mismas solapas y opciones. Mientras tanto <b>no se guarda ningún cambio</b>.</div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))",gap:8}}>
-        {SIM_ROLES.map(r=>{const on=actual&&actual.rol===r.rol&&(actual.puesto_nombre||null)===(r.puesto_nombre||null)&&(actual.sh_area||null)===(r.sh_area||null);
+        {SIM_ROLES.map(r=>{const on=actual&&actual.rol===r.rol&&(actual.puesto_nombre||null)===(r.puesto_nombre||null)&&(actual.sh_area||null)===(r.sh_area||null)&&(actual.seg_lista||null)===(r.seg_lista||null);
           return <button key={r.t} className="bsm" style={{padding:"10px 12px",fontSize:14,textAlign:"left",borderColor:on?"var(--acc)":undefined,color:on?"var(--acc)":undefined}} onClick={()=>onElegir(r)}>{on?"✓ ":""}{r.t}</button>;})}
       </div>
     </div>
@@ -9911,7 +10419,7 @@ function App(){
   },[user]);
 
   // Solapa con la que arranca cada rol
-  const TAB_INI={puesto:"sc",sh:"per",cp:"per",admin:"per",logistica:"per",cocina_campamento:"vi",cocina_chalet:"vi",admin_viandas:"vi",sobrestante:"pc",jefe_obra:"pc",compras:"per",ambiente:"per",intendencia:"per"};
+  const TAB_INI={puesto:"sc",sh:"per",cp:"per",admin:"per",logistica:"per",cocina_campamento:"vi",cocina_chalet:"vi",admin_viandas:"vi",sobrestante:"pc",jefe_obra:"pc",compras:"per",ambiente:"per",intendencia:"per",panol:"seg"};
   // Rev140: "Ver como" (solo admin): rol simulado; null = la app normal del admin
   const[sim,setSim]=useState(null);
   const[verSim,setVerSim]=useState(false);
@@ -9944,6 +10452,8 @@ function App(){
     compras:          [{k:"per",l:"Personal"},{k:"veh",l:"Vehiculos"},{k:"avi",l:"Aviso de ingreso"},{k:"reg",l:"Registros"}],
     ambiente:         [{k:"per",l:"Personal"},{k:"veh",l:"Vehiculos"},{k:"avi",l:"Aviso de ingreso"},{k:"reg",l:"Registros"}],
     intendencia:      [{k:"per",l:"Personal"},{k:"veh",l:"Vehiculos"},{k:"avi",l:"Aviso de ingreso"},{k:"reg",l:"Registros"}],
+    // Rev172: Pañol Campamento y Pañol Chalet: Seguimiento del personal y Conteo de personal
+    panol:            [{k:"pc",l:"Conteo de personal"},{k:"seg",l:"Seguimiento del personal"}],
     // Rev112: lo mismo que la vista sin login (como solapas) + Reportes JO completo. Rev114: + Registros (solo ver).
     sobrestante:      TABS_SOB,
     jefe_obra:        TABS_SOB,
@@ -9954,14 +10464,14 @@ function App(){
     {t:"Habilitaciones",    ks:["per","veh","avi"]},
     {t:"Control de puestos",ks:["sc","reg","pc","baj"]},
     {t:"Gastronomía",       ks:["vi","cvc"]},
-    {t:"Reportes JO",       ks:["jpd","jhs"]},
+    {t:"Reportes JO",       ks:["jpd","jhs","seg"]},
     {t:"Administración",    ks:["adm"]},
   ];
 
   if(checking)return <div className="lwrap"><Spin t="Iniciando..."/></div>;
   // Rev166: ya no hay vista sin login: la base solo se puede leer con sesión iniciada
   if(!user)return <Login onLogin={login}/>;
-  const uv=sim&&user.rol==="admin"?{...user,rol:sim.rol,puesto_nombre:sim.puesto_nombre||null,sh_area:sim.sh_area||null}:user;
+  const uv=sim&&user.rol==="admin"?{...user,rol:sim.rol,puesto_nombre:sim.puesto_nombre||null,sh_area:sim.sh_area||null,seg_lista:sim.seg_lista||null}:user;
   const tabs=TABS[uv.rol]||[];
   return <div className="app">
     <div className="topbar">
@@ -10001,7 +10511,7 @@ function App(){
       if(!gt.length)return null;
       return <div key={g.t} className="ngrp">
         <div className="ngrp-t">{g.t}</div>
-        <div className="ngrp-b">{gt.map(t=><button key={t.k} className={`nb${tab===t.k?" on":""}`} onClick={()=>setTab(t.k)}>{t.l}</button>)}</div>
+        <div className="ngrp-b">{gt.map(t=><button key={t.k} className={`nb${tab===t.k?" on":""}`} onClick={()=>setTab(t.k)}>{t.l}{t.k==="seg"&&<SegBadge/>}</button>)}</div>
       </div>;
     })}</div>}
     <div className="main">
@@ -10017,6 +10527,7 @@ function App(){
       {tab==="ph" &&<PublicDashboard embedTab="consulta"/>}
       {tab==="pm" &&<PublicDashboard embedTab="movimientos"/>}
       {tab==="jpd"&&<CmdErrBoundary><JoParteDiarioSec user={uv}/></CmdErrBoundary>}
+      {tab==="seg"&&<CmdErrBoundary><SegPersonal key={uv.seg_lista||""} user={uv}/></CmdErrBoundary>}
       {tab==="jhs"&&<CmdErrBoundary><JoHoras user={uv}/></CmdErrBoundary>}
       {tab==="adm"&&<Usuarios currentUser={uv}/>}
     </div>
